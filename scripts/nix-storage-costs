@@ -2,7 +2,7 @@
 set -euo pipefail
 
 flake="."
-host="$(hostname)"
+host="$(hostname | cut -d. -f1 | tr '[:upper:]' '[:lower:]')"
 home_config=""
 out_dir=""
 summary=0
@@ -21,9 +21,9 @@ for the package/program roots defined by those configurations.
 
 Defaults:
   --flake   .
-  --host    $(hostname)
+  --host    short hostname
   --scope   both on Linux, home on Darwin
-  --home    william@HOST or william-linux on Linux; william-darwin on Darwin
+  --home    william@HOST
   --out-dir ${XDG_STATE_HOME:-$HOME/.local/state}/nix-storage-costs
   --limit   15
 USAGE
@@ -172,14 +172,13 @@ fi
 export NIX_STORAGE_COST_FLAKE="$flake_path"
 export NIX_STORAGE_COST_HOST="$host"
 export NIX_STORAGE_COST_SCOPE="$scope"
-export NIX_STORAGE_COST_PLATFORM="$platform"
 export NIX_STORAGE_COST_FROM_NH="$from_nh"
 export NIX_STORAGE_COST_USER
 NIX_STORAGE_COST_USER="$(whoami)"
 
 if [ "$scope" != system ] && [ -z "$home_config" ]; then
   # Match nh's username@hostname / username fallback for an implicit selection.
-  # Direct reports retain the dotfiles platform defaults.
+  # Direct reports default to the dotfiles home for the selected host.
   # shellcheck disable=SC2016
   home_config="$(nix eval "${nix_args[@]}" --impure --raw --expr '
     let
@@ -188,8 +187,7 @@ if [ "$scope" != system ] && [ -z "$home_config" ]; then
       user = builtins.getEnv "NIX_STORAGE_COST_USER";
       candidates =
         if builtins.getEnv "NIX_STORAGE_COST_FROM_NH" == "1" then [ "${user}@${host}" user ]
-        else if builtins.getEnv "NIX_STORAGE_COST_PLATFORM" == "Darwin" then [ "william-darwin" ]
-        else [ "william@${host}" "william-linux" ];
+        else [ "william@${host}" ];
       matching = builtins.filter (name: builtins.hasAttr name f.homeConfigurations) candidates;
     in
       if matching == [] then throw "No matching Home Manager configuration; pass --home"

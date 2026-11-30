@@ -1,13 +1,12 @@
 # NixOS Host Operations
 
-This is the short operational reference for the four NixOS hosts and the shared Home Manager configuration. Run commands from the dotfiles repository unless noted otherwise.
+This runbook covers the three NixOS hosts and their Home Manager configuration. Run commands from the dotfiles repository unless noted otherwise.
 
 ## Hosts and roles
 
 | Host | Role | Notable host-specific configuration |
 |---|---|---|
 | `andromeda` | workstation | System76 hardware, RTX 5090 display and compute with NVIDIA 595.99.02 open driver, Steam, Linux 6.18 |
-| `starfish` | workstation | Dell Precision laptop |
 | `foundation` | workstation | Framework AI 300 hardware |
 | `terminus` | headless server | ZFS media pool, Immich, Audiobookshelf, radio archive on the tailnet |
 
@@ -26,7 +25,7 @@ Realise one host or all hosts:
 ```bash
 nix build -L .#nixosConfigurations.terminus.config.system.build.toplevel --no-link
 
-for host in andromeda starfish foundation terminus; do
+for host in andromeda foundation terminus; do
   nix build -L ".#nixosConfigurations.${host}.config.system.build.toplevel" --no-link
 done
 ```
@@ -89,7 +88,7 @@ disabled. Use `just update` for the complete update rather than stopping after
 `nix flake update`.
 
 Other dependency hashes and broken patches still require manual review when
-the build fails. The `herdr-source` pin must match the `herdr-nix` release.
+the build fails.
 
 ### Browser automation resource limits
 
@@ -134,15 +133,14 @@ repeating hostname tests. Hardware-specific configuration remains separate.
 | Home | Purpose | Capabilities |
 |---|---|---|
 | Foundation, Andromeda | Full workstations | Work/cloud, knowledge base, personal/accounting, development and desktop |
-| Relay (`william@relay`, alias `william-darwin`) | Headless automation server | Pi, GitHub, Hermes/Telegram, accounting, email, documents, headless browser automation; built-in Safari remains available |
+| Relay (`william@relay`) | Headless automation server | Pi, GitHub, Hermes/Telegram, accounting, email, documents, headless browser automation; built-in Safari remains available |
 | Terminus | Self-maintaining NAS | Pi, Git/SSH, Nix maintenance, diagnostics, NAS import tools and agent-browser CLI |
-| Starfish, generic Linux | Legacy, pending classification | Preserve existing workstation capabilities |
 
 Pi and its existing model credentials remain on every home. Agent-browser CLI
 also remains everywhere; its visible-Brave MCP wrapper is not registered on
 Relay or the NAS. No browser is installed or launched implicitly on the NAS.
-Relay's automation uses a pinned headless browser instead of Brave. Full profiles
-retain visible-browser integration; Starfish preserves its previous capabilities.
+Relay's automation uses a pinned headless browser. Workstation profiles
+retain visible-browser integration.
 See [Headless macOS nodes](headless-darwin.md) for the system-service handover,
 new-node provisioning and the separate logout/reboot verification gates.
 
@@ -200,19 +198,6 @@ Ignored editor files under the private checkout's `secrets/.conform*` are still
 plaintext if present.
 Ignoring them prevents accidental staging, not disclosure. Investigate any exposure
 and confirm credential rotation separately from a configuration switch.
-
-## Herdr plugin revisions
-
-`home/config/herdr/plugins.json` pins each source repository and commit. After
-reviewing an upstream revision, update its pin and switch Home Manager. Activation
-checks installed provenance and reconciles only mismatches using `--ref`; it
-checks the resulting state rather than trusting the install command alone.
-
-An installation failure warns instead of blocking an otherwise usable offline
-switch. Inspect `herdr plugin list --json` before retrying. Herdr stages builds
-before replacement and attempts rollback on registration failures, but rollback
-can itself fail. The activation warning is not a guarantee that every plugin
-remains unchanged.
 
 ## Test, switch, and roll back NixOS
 
@@ -309,13 +294,6 @@ hyprctl monitors
 nvidia-smi  # Hyprland should appear among the graphics processes
 ```
 
-Voice on Andromeda and Foundation uses the Deepgram API, configured in
-`home/user/voice.nix`. It does not load local speech models or use the GPU.
-On supported hosts the controller starts at login. Interactive Pi sessions in
-Herdr attach automatically; after installing, use `/reload` once in existing
-standard Pi sessions or restart Qwen sessions. Selection stays sticky: use
-Super+Shift+V to choose a destination.
-
 ## Home Manager
 
 Use project dev shells for Python, Node.js, and uv instead of adding them to the
@@ -325,32 +303,27 @@ for PostgreSQL, `rumdl` for Markdown, and `nix flake prefetch` when a workflow
 needs the contents and hash of a flake reference. The bundled `yq` command uses
 the Go implementation, not the Python jq wrapper.
 
-Use `hmswitch` for normal activation; it chooses `william-darwin`, a known `william@<host>` Linux configuration, or `william-linux`:
+Use `hmswitch` to activate the `william@<host>` configuration on a known owner host:
 
 ```bash
 hmswitch
 ```
 
-For manual builds, choose the platform explicitly:
+For manual builds, choose the home for the target host:
 
 ```bash
-# Linux
-nix build .#homeConfigurations.william-linux.activationPackage --no-link
+# Linux example
+nix build --no-link '.#homeConfigurations."william@terminus".activationPackage'
 
-# macOS, run on relay or in the macOS CI job
-nix build .#homeConfigurations.william-darwin.activationPackage --no-link
-
-# Host-specific Linux configuration
-nix build '.#homeConfigurations."william@terminus".activationPackage' --no-link
+# macOS, run on Relay
+nix build --no-link '.#homeConfigurations."william@relay".activationPackage'
 ```
 
-If invoking `nh` directly, pass the flake path and configuration separately:
+If invoking `nh` directly on Linux, pass the flake path and configuration separately:
 
 ```bash
-nh home switch . --configuration william-linux
+nh home switch . --configuration william@terminus
 ```
-
-Do not use `nh home switch '.#william-darwin'`; `nh` interprets that as a package-style attribute rather than a Home Manager configuration selection.
 
 ### Relay: use native macOS SSH for switching
 
@@ -366,7 +339,7 @@ ssh william@relay.fritz.box 'bash -s' <<'SH'
 set -euo pipefail
 export PATH="/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:$PATH"
 cd "$HOME/.dotfiles"
-direnv exec . nix build --no-link .#homeConfigurations.william-darwin.activationPackage
+direnv exec . nix build --no-link '.#homeConfigurations."william@relay".activationPackage'
 # First headless deployment requires the nix-darwin handover below.
 # Deploy the matching system before any new home generation, then use:
 direnv exec . bash home/config/bin/hmswitch
@@ -376,7 +349,7 @@ SH
 For Relay's first headless deployment, follow the
 [headless macOS handover](headless-darwin.md#first-handover-explicit-maintenance-approval-required).
 Build and deploy the matching system before each new home generation. The home
-guard checks that pairing; `hmswitch` never installs or restarts system services.
+guard checks that pairing; after handover, `hmswitch` deploys the system and home together.
 
 If macOS refuses to update applications over SSH, stop. Either run `hmswitch`
 in a local graphical terminal, or have the user enable **System Settings →
@@ -389,7 +362,7 @@ or its local console before accepting it. `ssh-keyscan` alone does not establish
 trust; do not disable host-key checking.
 
 After switching, compare the active Home Manager generation with the evaluated
-`william-darwin` activation output and verify the selected runtime secrets.
+`william@relay` activation output and verify the selected runtime secrets.
 Do not infer successful activation merely from the updated Git checkout.
 
 ## Terminus binary cache

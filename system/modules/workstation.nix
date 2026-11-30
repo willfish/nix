@@ -66,17 +66,13 @@
     settings.General.Experimental = true;
   };
 
-  environment.systemPackages = with pkgs; [
-    ghostty
-    xclip
-  ];
+  environment.systemPackages = [ pkgs.ghostty ];
 
   virtualisation.docker = {
     enable = true;
     package = pkgs.docker_29;
   };
 
-  services.spice-vdagentd.enable = true;
   # acpid aborts after netlink ENOBUFS during input hotplug storms.
   # NixOS ships the unit without Restart=, leaving the system degraded.
   services.acpid.enable = true;

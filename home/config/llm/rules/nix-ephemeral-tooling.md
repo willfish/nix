@@ -20,5 +20,5 @@ For dotfiles/Home Manager changes, verify with the relevant activation package,
 for example:
 
 ```sh
-nix build .#homeConfigurations.william-linux.activationPackage
+nix build '.#homeConfigurations."william@andromeda".activationPackage'
 ```

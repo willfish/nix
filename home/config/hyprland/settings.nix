@@ -91,12 +91,6 @@ rec {
     layer = "overlay";
   };
 
-  # Menus share launcher placement and Nanolight's neutral light/dark styling.
-  menus.voice = {
-    width = 55;
-    lines = 10;
-  };
-
   bar = {
     position = "left";
     width = 48;
@@ -291,12 +285,6 @@ rec {
     displayOffSeconds = 900;
   };
 
-  notifications = {
-    timeoutMs = 5000;
-    width = 360;
-    anchor = "top-right";
-  };
-
   # Own window class so Super+P can focus CLIamp without focusing Ghostty.
   # The title match covers a player opened before that class existed.
   # Bare cliamp still starts on its three built-in streams.
@@ -373,15 +361,12 @@ rec {
       "SUPER, mouse:272, movewindow"
       "SUPER, mouse:273, resizewindow"
     ];
-  };
-
-  # Included only when the matching voice capability is enabled.
-  voice = {
     # Hex follows compositor focus and leaves prompt submission to the user.
     # CLI controls avoid portal IDs changing with Hex's configured shortcut.
-    interact = "SUPER, space, Hex: dictate, exec, hex dictation toggle";
-    send = "SUPER SHIFT, space, Hex: paste last dictation, exec, hex paste-last";
-    menu = "SUPER SHIFT, V, Hex: settings, exec, hex";
-    read = "SUPER, R, Read aloud, exec, pi-voice read";
+    dictation = [
+      "SUPER, space, Hex: dictate, exec, hex dictation toggle"
+      "SUPER SHIFT, space, Hex: paste last dictation, exec, hex paste-last"
+      "SUPER SHIFT, V, Hex: settings, exec, hex"
+    ];
   };
 }

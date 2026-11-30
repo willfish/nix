@@ -16,7 +16,6 @@ in
     "hyprlock.conf"
     "swaylock.conf"
     "gtk.css"
-    "mako.conf"
     "colors.toml"
     "shell.toml"
   ];
@@ -259,15 +258,6 @@ in
         layout-bg-color=${palette.base01}
         layout-border-color=${palette.base0D}
         layout-text-color=${palette.base05}
-      '';
-      "mako.conf" = ''
-        background-color=${hash palette.base00}
-        text-color=${hash palette.base05}
-        border-color=${hash palette.base0D}
-        progress-color=over ${hash palette.base02}
-        border-size=${borderSize}
-        border-radius=${rounding}
-        font=${mono} ${fontSize}
       '';
       "gtk.css" = ''
         /* Selected mode: ${mode}. Shared GTK and Brave colours and fonts. */

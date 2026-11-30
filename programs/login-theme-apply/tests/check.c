@@ -1752,7 +1752,7 @@ static void test_wiring(void) {
     return;
   yyjson_val *root = yyjson_doc_get_root(doc);
   EXPECT(yyjson_is_null(yyjson_obj_get(root, "terminus")), "terminus");
-  const char *hosts[] = {"foundation", "andromeda", "starfish"};
+  const char *hosts[] = {"foundation", "andromeda"};
   regex_t exec_re, python_re;
   EXPECT(regcomp(&exec_re,
                  "/bin/greeter-select /nix/store/[^ ]+-sddm-themes\\.json$",
@@ -1760,7 +1760,7 @@ static void test_wiring(void) {
          "exec regex");
   EXPECT(regcomp(&python_re, "python", REG_EXTENDED | REG_NOSUB) == 0,
          "python regex");
-  for (int i = 0; i < 3; i++) {
+  for (size_t i = 0; i < G_N_ELEMENTS(hosts); i++) {
     yyjson_val *c = yyjson_obj_get(root, hosts[i]);
     yyjson_val *s = yyjson_obj_get(c, "serviceConfig");
     yyjson_val *sddm = yyjson_obj_get(c, "sddm");

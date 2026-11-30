@@ -7,7 +7,7 @@ health host="":
     if [ -n "$selected" ]; then
       hosts=("$selected")
     else
-      hosts=(andromeda foundation relay starfish terminus)
+      hosts=(andromeda foundation terminus relay)
     fi
 
     found=0
@@ -134,8 +134,8 @@ update:
     direnv exec . nix run .#upstream-status -- .
     host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
     case "$host" in
-      andromeda|foundation|relay|starfish|terminus) configuration="william@$host" ;;
-      *) configuration="william-linux" ;;
+      andromeda|foundation|terminus|relay) configuration="william@$host" ;;
+      *) echo "No owner Home Manager configuration for $host" >&2; exit 1 ;;
     esac
     direnv exec . nix build --no-link ".#homeConfigurations.\"$configuration\".activationPackage"
     echo "Build passed. Rebase any patch a future bump breaks, then run hmswitch."

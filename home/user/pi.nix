@@ -10,7 +10,6 @@
 }:
 let
   piConfig = import ../../programs/pi-config { inherit pkgs; };
-  voiceFeatures = import ./voice-supported.nix { inherit pkgs hostName; };
   llmMcps = import ./llm-mcps.nix { inherit config pkgs; };
   mcpAdapter = pkgs.callPackage ./mcp-packages/pi-mcp-adapter.nix {
     source = upstreamSources.piMcpAdapter;
@@ -117,21 +116,8 @@ in
   # /model for Go and xAI. The id list is static, so a later model still appears.
   home.file.".pi/agent/hidden-models.json".source = ../config/pi/hidden-models.json;
   home.file.".pi/agent/extensions/hidden-models.ts".source = ../config/pi/extensions/hidden-models.ts;
-  home.file.".pi/agent/extensions/pi-qwen.ts".source = ../config/local-llm/pi-qwen.ts;
-
-  home.file.".pi/agent/extensions/pi-voice.ts" = lib.mkIf voiceFeatures.pi {
-    source = ../config/pi/extensions/pi-voice.ts;
-  };
+  home.file.".pi/agent/extensions/pi-qwen.ts".source = ../config/pi/extensions/pi-qwen.ts;
   home.file.".pi/agent/extensions/mcp".source = "${mcpAdapter}/lib/node_modules/pi-mcp-adapter";
-  # Keep agent state reporting in sync with the pinned Herdr source tag.
-  # The installed package is a release binary and has no repository source.
-  home.file.".pi/agent/extensions/herdr-agent-state.ts".text = ''
-    import legacyState from "${pkgs.herdr-source}/src/integration/assets/pi/herdr-agent-state.ts";
-    export default function (pi) {
-      // Core uses Pi's native OSC status. Ignore stale legacy pane variables.
-      if (!process.env.HC_TERMINAL_ID) return legacyState(pi);
-    }
-  '';
   home.file.".pi/agent/extensions/herdr-ui.ts".source = ../config/pi/extensions/herdr-ui.ts;
   home.file.".pi/agent/extensions/herdr-model.ts".source = ../config/pi/extensions/herdr-model.ts;
   home.file.".pi/agent/extensions/herdr-tab.ts".source = ../config/pi/extensions/herdr-tab.ts;

@@ -148,27 +148,19 @@ list_hosts() {
   flake="${SSHTO_FLAKE:-$HOME/.dotfiles}"
 
   if [ -f "$flake/flake.nix" ] && command -v nix >/dev/null 2>&1; then
-    hosts="$(SSHTO_FLAKE="$(realpath "$flake")" nix eval --impure --raw --expr '
+    hosts="$(SSHTO_FLAKE="git+file://$(realpath "$flake")" nix eval --impure --raw --expr '
       let
         flake = builtins.getFlake (builtins.getEnv "SSHTO_FLAKE");
-        homeNames = builtins.attrNames (flake.homeConfigurations or {});
-        homeHostName = name:
-          if builtins.match ".*@.*" name != null then
-            builtins.elemAt (builtins.split "@" name) 2
-          else if name == "william-darwin" then
-            "relay"
-          else
-            null;
-        homeHosts = builtins.filter (host: host != null) (map homeHostName homeNames);
+        systems = (flake.nixosConfigurations or {}) // (flake.darwinConfigurations or {});
       in
-        builtins.concatStringsSep "\n" ((builtins.attrNames flake.nixosConfigurations) ++ homeHosts)
+        builtins.concatStringsSep "\n" (builtins.attrNames systems)
     ' 2>/dev/null)" && {
       printf '%s\n' "$hosts"
       return
     }
   fi
 
-  printf '%s\n' andromeda foundation starfish terminus relay
+  printf '%s\n' andromeda foundation terminus relay
 }
 
 list_extra_hosts() {

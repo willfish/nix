@@ -97,38 +97,10 @@ let
       exec ${cleanEnvironment} ${run}
     '';
   };
-  job = {
-    ProgramArguments = [ "${inkling.server}/bin/inkling-relay-server" ];
-    RunAtLoad = true;
-    KeepAlive.SuccessfulExit = false;
-    ThrottleInterval = 30;
-    # Background launchd scheduling throttles MLX decode even with idle memory.
-    ProcessType = "Interactive";
-    StandardOutPath = "${config.home.homeDirectory}/Library/Logs/strata.log";
-    StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/strata.log";
-  };
-  inkling = import ./inkling-relay.nix {
-    inherit
-      config
-      lib
-      pkgs
-      modelRoot
-      ;
-  };
 in
-{
-  config = lib.mkIf enabled {
-    home.sessionVariables.OLLAMA_MODELS = "${modelRoot}/Ollama/models";
-    home.packages = [
-      setup
-      server
-      inkling.setup
-      inkling.server
-    ];
-    dotfiles.darwinDaemons.strata = lib.mkIf config.dotfiles.darwinSystemServices job;
-    launchd.agents.strata = lib.mkIf (!config.dotfiles.darwinSystemServices) {
-      enable = true;
-      config = job;
-    };
-  };
+lib.mkIf enabled {
+  home.packages = [
+    setup
+    server
+  ];
 }

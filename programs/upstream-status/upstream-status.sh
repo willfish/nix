@@ -82,7 +82,7 @@ printf '%-30s %-10s %-11s %-40s %s\n' INPUT PINNED DATE UPSTREAM RELEASE
 while IFS=$'\t' read -r name owner repo rev lastmod; do
   read -r head head_date <<<"$(head_commit "$owner" "$repo")" || true
   release=$(latest_release "$owner" "$repo")
-  if [[ $name == herdr-source || $name == hermes-agent || $name == agent-browser-source ]]; then
+  if [[ $name == hermes-agent || $name == agent-browser-source ]]; then
     # These follow upstream release tags through explicit pins in flake.nix,
     # so a newer HEAD is expected; compare against the latest release instead.
     release_sha=$(release_commit "$owner" "$repo" "${release:-HEAD}")

@@ -1,10 +1,13 @@
 {
+  config,
   pkgs,
   lib,
   isGraphicalLinux,
   ...
 }:
 {
+  dconf.enable = lib.mkIf (!config.dotfiles.capabilities.desktop) false;
+
   programs = {
     brave = lib.mkIf isGraphicalLinux {
       enable = true;
@@ -28,6 +31,10 @@
       enable = true;
       nix-direnv.enable = true;
     };
+
+    nix-index.enable = true;
+    nix-index.enableFishIntegration = true;
+    nix-index-database.comma.enable = true;
 
     # Disable man-db cache generation during activation. The openssl package
     # ships ~6200 man3 pages (including a cluster of OSSL_CMP_* ones that

@@ -7,8 +7,8 @@ usage: hmswitch [NH_HOME_SWITCH_ARGS...]
 
 Switch this user to the matching Home Manager configuration.
 Without verified private access, use the public installer (--dry or --public).
-System-managed Darwin hosts deploy the matching system first (sudo may prompt).
-On those hosts, supported options are --dry, --ask, --verbose, --quiet,
+Relay deploys the matching Darwin system first (sudo may prompt).
+On Relay, supported options are --dry, --ask, --verbose, --quiet,
 --no-nom and --diff, including their short forms where available.
 
 Environment:
@@ -21,7 +21,6 @@ source_file="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/source"
 if [ -z "${HMSWITCH_FLAKE:-}" ] && [ -r "$source_file" ]; then
   flake=$(< "$source_file")
 fi
-darwin_system_services=false
 
 switch_darwin_pair() {
   local arg dry ask answer system home
@@ -73,99 +72,6 @@ switch_darwin_pair() {
   nh home switch "$home" "$@"
 }
 
-sync_darwin_nix_config() {
-  local source target
-  source="$flake/home/config/nix/nix.custom.conf"
-  target="/etc/nix/nix.custom.conf"
-
-  if [ ! -f "$source" ]; then
-    echo "hmswitch: missing managed Nix config: $source" >&2
-    return 1
-  fi
-
-  if ! cmp -s "$source" "$target"; then
-    echo "hmswitch: updating trusted Nix caches"
-    sudo install -o root -g wheel -m 0644 "$source" "$target"
-    sudo launchctl kickstart -k system/systems.determinate.nix-daemon
-  fi
-}
-
-wait_for_launchd_service_removal() {
-  local label attempts
-  label="$1"
-  attempts=0
-
-  while launchctl print "$label" >/dev/null 2>&1; do
-    attempts=$((attempts + 1))
-    if [ "$attempts" -ge 100 ]; then
-      echo "hmswitch: timed out waiting for $label to stop" >&2
-      return 1
-    fi
-    sleep 0.1
-  done
-}
-
-sync_darwin_file_limits() {
-  local source target label changed
-  source="$HOME/.local/share/dotfiles-system/limit.maxfiles.plist"
-  target="/Library/LaunchDaemons/limit.maxfiles.plist"
-  label="system/limit.maxfiles"
-  changed=0
-
-  if [ ! -f "$source" ]; then
-    echo "hmswitch: missing managed file-limit service: $source" >&2
-    return 1
-  fi
-
-  if ! cmp -s "$source" "$target"; then
-    echo "hmswitch: updating the macOS open-file limit"
-    sudo install -o root -g wheel -m 0644 "$source" "$target"
-    changed=1
-  fi
-
-  if [ "$changed" -eq 1 ]; then
-    sudo launchctl bootout "$label" >/dev/null 2>&1 || true
-    wait_for_launchd_service_removal "$label"
-    sudo launchctl bootstrap system "$target"
-  elif ! launchctl print "$label" >/dev/null 2>&1; then
-    sudo launchctl bootstrap system "$target"
-  fi
-}
-
-sync_darwin_tailscale_service() {
-  local source target label changed
-  source="$HOME/.local/share/dotfiles-system/io.tailscale.tailscaled.plist"
-  target="/Library/LaunchDaemons/io.tailscale.tailscaled.plist"
-  label="system/io.tailscale.tailscaled"
-  changed=0
-
-  if [ ! -f "$source" ]; then
-    echo "hmswitch: missing managed Tailscale service: $source" >&2
-    return 1
-  fi
-
-  if ! cmp -s "$source" "$target"; then
-    echo "hmswitch: updating the Tailscale launch daemon"
-    sudo install -d -o root -g wheel -m 0755 /var/lib/tailscale
-    sudo install -o root -g wheel -m 0644 "$source" "$target"
-    changed=1
-  fi
-
-  # Homebrew previously left a user agent pointing at an uninstalled formula.
-  if launchctl print "gui/$(id -u)/homebrew.mxcl.tailscale" >/dev/null 2>&1; then
-    launchctl bootout "gui/$(id -u)/homebrew.mxcl.tailscale" >/dev/null 2>&1 || true
-    launchctl disable "gui/$(id -u)/homebrew.mxcl.tailscale" >/dev/null 2>&1 || true
-  fi
-
-  if [ "$changed" -eq 1 ]; then
-    sudo launchctl bootout "$label" >/dev/null 2>&1 || true
-    wait_for_launchd_service_removal "$label"
-    sudo launchctl bootstrap system "$target"
-  elif ! launchctl print "$label" >/dev/null 2>&1; then
-    sudo launchctl bootstrap system "$target"
-  fi
-}
-
 case "${1:-}" in
   -h|--help)
     usage
@@ -193,46 +99,23 @@ if [ "$private_access" != true ]; then
   exec env HMSWITCH_FLAKE="$flake" bash "$installer" --public "$@"
 fi
 
-case "$(uname -s)" in
-  Darwin)
+platform="$(uname -s)"
+host="$(short_hostname | tr '[:upper:]' '[:lower:]')"
+case "$platform:$host" in
+  Darwin:relay)
     # Bootstrap Home Manager before the system launchd limit is installed.
     ulimit -n 65536
-    host="$(short_hostname | tr '[:upper:]' '[:lower:]')"
-    configuration="william-darwin"
-    home_names=$(nix eval --json "$flake#homeConfigurations" --apply builtins.attrNames)
-    if printf '%s\n' "$home_names" | grep -Fq "\"william@$host\""; then
-      configuration="william@$host"
-    fi
-    darwin_system_services=$(nix eval --json "$flake#homeConfigurations.\"$configuration\".config.dotfiles.darwinSystemServices")
-    case "$darwin_system_services" in
-      true)
-        switch_darwin_pair "$@"
-        exit 0
-        ;;
-      false) sync_darwin_nix_config ;;
-      *) echo "hmswitch: invalid Darwin service ownership" >&2; exit 1 ;;
-    esac
+    switch_darwin_pair "$@"
     ;;
-  Linux)
-    host="$(short_hostname | tr '[:upper:]' '[:lower:]')"
-    case "$host" in
-      andromeda|foundation|starfish|terminus)
-        configuration="william@$host"
-        ;;
-      *)
-        configuration="william-linux"
-        ;;
-    esac
+  Linux:andromeda|Linux:foundation|Linux:terminus)
+    nh home switch "$flake" --configuration "william@$host" "$@"
+    ;;
+  Darwin:*|Linux:*)
+    echo "hmswitch: no owner home configuration for '$host' on $platform; use --public for a public install." >&2
+    exit 1
     ;;
   *)
-    echo "hmswitch: unsupported system: $(uname -s)" >&2
+    echo "hmswitch: unsupported system: $platform" >&2
     exit 1
     ;;
 esac
-
-nh home switch "$flake" --configuration "$configuration" "$@"
-
-if [ "$(uname -s)" = Darwin ] && [ "$darwin_system_services" = false ]; then
-  sync_darwin_file_limits
-  sync_darwin_tailscale_service
-fi

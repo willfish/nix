@@ -16,7 +16,7 @@ thirty unauthenticated requests. `--check` exits 1 when anything reported is
 behind, which suits a manual or scheduled reminder; it is not wired into the
 commit hooks.
 
-`hermes-agent` and `herdr-source` follow upstream release tags through explicit
+`hermes-agent` and `agent-browser-source` follow upstream releases through explicit
 pins in `flake.nix`, so the report compares them with the latest release rather
 than the branch head. A new release needs a deliberate pin edit; `nix flake
 update` will not move a commit or tag URL on its own.

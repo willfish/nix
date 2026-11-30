@@ -3,11 +3,10 @@ let
   inherit (pkgs) lib;
   version = (builtins.fromTOML (builtins.readFile "${source}/cli/Cargo.toml")).package.version;
   nativeVersion = "${version}-background.1";
-  cargoLock = pkgs.writeText "agent-browser-Cargo.lock" (
-    lib.replaceStrings [ ''version = "${version}"'' ] [ ''version = "${nativeVersion}"'' ] (
-      builtins.readFile "${source}/cli/Cargo.lock"
-    )
-  );
+  cargoLockContents =
+    lib.replaceStrings [ ''version = "${version}"'' ] [ ''version = "${nativeVersion}"'' ]
+      (builtins.readFile "${source}/cli/Cargo.lock");
+  cargoLock = pkgs.writeText "agent-browser-Cargo.lock" cargoLockContents;
   dashboard = pkgs.stdenvNoCC.mkDerivation {
     pname = "agent-browser-dashboard";
     inherit version;
@@ -49,7 +48,8 @@ let
     version = nativeVersion;
     src = source;
     patches = [ ./background-safety.patch ];
-    cargoLock.lockFile = cargoLock;
+    # Pass the text directly so evaluating Relay's closure needs no Darwin builder.
+    cargoLock.lockFileContents = cargoLockContents;
     cargoRoot = "cli";
     buildAndTestSubdir = "cli";
     checkType = "debug";

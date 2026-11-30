@@ -12,15 +12,15 @@ GitHub. Open actions accept only converted HTTPS pages on `github.com`; commands
 use argv, never a shell. Polling, notification waits and browser launches retain
 their 30-, 60- and 10-second timeouts.
 
-Build with `nix build .#github-watch`. Manual fixtures are default-off, not
+Build with `nix build .#github-notification-watch`. Manual fixtures are default-off, not
 installed, and not registered as Meson, flake, package-build or hook checks.
 From the repository root:
 
 ```sh
-nix develop .#github-watch --command env NIX_HARDENING_ENABLE= \
+nix develop .#github-notification-watch --command env NIX_HARDENING_ENABLE= \
   meson setup /tmp/github-watch-checks programs/github-notification-watch \
   -Dfixtures=true --buildtype=debugoptimized
-nix develop .#github-watch --command meson compile -C /tmp/github-watch-checks
+nix develop .#github-notification-watch --command meson compile -C /tmp/github-watch-checks
 /tmp/github-watch-checks/watch-checks
 ```
 

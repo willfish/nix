@@ -3,7 +3,6 @@
   lib,
   pkgs,
   isGraphicalLinux,
-  hostName,
   ...
 }:
 let
@@ -120,7 +119,6 @@ let
       ];
     };
   };
-  openUrl = url: "${pkgs.xdg-utils}/bin/xdg-open ${lib.escapeShellArg url}";
   sessionUnit = {
     PartOf = [ "hyprland-session.target" ];
     After = [ "hyprland-session.target" ];
@@ -357,17 +355,6 @@ in
           (action "󰖩" "Network controls" [ "wifi" "internet" "vpn" ] "${profileBin}/hypr-controls network")
           (action "󰖂" "Tailscale" [ "vpn" "tailnet" "taildrop" ] "${profileBin}/hypr-controls tailscale")
           (action "" "Session menu" [ "session" "system menu" ] "${profileBin}/hypr-session menu")
-          (action "󰚩" "Qwen chat on Relay" [ "ai" "llama" "assistant" "remote" ] (
-            openUrl "http://relay.taile09696.ts.net:8081"
-          ))
-        ]
-        ++ lib.optionals (import ./voice-supported.nix { inherit pkgs hostName; }).pi [
-          (action "󰍬" "Voice picker" [ "dictation" "speech" "model" ] "${profileBin}/voice-menu")
-        ]
-        ++ lib.optionals (hostName == "andromeda") [
-          (action "󰚩" "Qwen chat on Andromeda" [ "ai" "llama" "assistant" "local" ] (
-            openUrl "http://127.0.0.1:8081"
-          ))
         ];
       };
       "elephant/menus/session.toml".source = toml.generate "session-menu.toml" {

@@ -260,7 +260,7 @@ in
       dive
       lazydocker
       # Project-specific dependencies should live in project dev shells.
-      bootdev-cli # Boot.dev lesson/challenge CLI (local nixpkgs overlay while PR is open)
+      bootdev-cli # Boot.dev lesson/challenge CLI
       gcc # GNU Compiler Collection
       go # Go compiler and tooling
       gnumake # GNU Make build automation tool
@@ -275,14 +275,10 @@ in
 
     ]
     ++ lib.optionals (capabilities.personal && !(stdenv.isLinux && capabilities.desktop)) [ mpv ]
-    ++ lib.optionals (stdenv.isDarwin && capabilities.desktop) [
-      brave # Privacy-focused browser
-    ]
     ++ lib.optionals stdenv.isDarwin [
       tailscale # WireGuard-based private networking
     ]
-    ++ lib.optionals (stdenv.isDarwin && capabilities.localTerminal) [ ghostty-bin ]
-    ++ lib.optionals (stdenv.isDarwin && (capabilities.desktop || capabilities.hermes)) [
+    ++ lib.optionals (stdenv.isDarwin && capabilities.hermes) [
       docker_29 # Docker client for talking to Colima or other Docker daemons
       docker-compose # Docker Compose CLI
       pango # Text layout/rendering tools used by graphics/document pipelines
@@ -316,8 +312,7 @@ in
       pavucontrol # Graphical PulseAudio volume control
       qbittorrent # BitTorrent client with a user-friendly interface
       (import ../../programs/telegram-themed { inherit pkgs; }) # Follow the active desktop palette
-      wl-clipboard # Wayland clipboard tools for Hyprland, voice and Neovim
-      wlopm # Wayland output power control used by toggle-display
+      wl-clipboard # Wayland clipboard tools for Hyprland, Hex and Neovim
       xclip # Clipboard tool (macOS has native pbcopy/pbpaste)
     ]
     ++ lib.optionals (capabilities.work && capabilities.desktop) [
@@ -329,23 +324,5 @@ in
     ++ lib.optionals (stdenv.isLinux && capabilities.desktop && hostName == "andromeda") [
       gimp # Image editor; Andromeda only
       libation # Audible ripper; Andromeda only
-    ]
-    ++ lib.optionals (stdenv.isDarwin && capabilities.personal) [
-      discord
-      spotify
     ];
-
-  home.activation.fixDarwinBraveSignature = lib.mkIf (stdenv.isDarwin && capabilities.desktop) (
-    lib.hm.dag.entryAfter [ "copyApps" ] ''
-      brave_app="$HOME/Applications/Brave Browser.app"
-
-      if [ -d "$brave_app" ]; then
-        /usr/bin/xattr -cr "$brave_app" >/dev/null 2>&1 || true
-        if ! /usr/bin/codesign --force --deep --sign - "$brave_app" >/dev/null 2>&1; then
-          echo "Warning: failed to ad-hoc sign $brave_app" >&2
-        fi
-      fi
-    ''
-  );
-
 }

@@ -4,22 +4,11 @@
   pkgs,
   isGraphicalLinux,
   hostName ? null,
-  hostTheme,
-  herdrThemeFile,
   upstreamSources,
   ...
 }:
 let
   configDir = ../config;
-  renderTheme = import ./themes/render.nix { inherit lib; };
-  herdrTheme = (import ./themes/herdr.nix { }).configTheme hostTheme {
-    light = renderTheme.herdr hostTheme.light;
-    dark = renderTheme.herdr hostTheme.dark;
-  };
-  herdrConfig = builtins.fromTOML (builtins.readFile "${configDir}/herdr/config.toml");
-  herdrConfigFile = (pkgs.formats.toml { }).generate "herdr-config.toml" (
-    lib.recursiveUpdate herdrConfig { theme = herdrTheme; }
-  );
   switchboardIcon =
     pkgs.runCommand "switchboard-icon"
       {
@@ -81,20 +70,8 @@ let
     telegramDesktop = "org.telegram.desktop.desktop";
     includeGimp = hostName == "andromeda";
   };
-  sourceFile = source: {
-    inherit source;
-    force = config.dotfiles.privateEnabled;
-  };
 in
 {
-  home.file = {
-    ".config/herdr/config.toml" = sourceFile (
-      if herdrThemeFile != null then herdrThemeFile else herdrConfigFile
-    );
-    ".config/herdr/plugins/config/herdr-navigator/config.toml" =
-      sourceFile "${configDir}/herdr/agent-picker.toml";
-  };
-
   home.activation = {
     reloadDesktopServices = lib.mkIf isGraphicalLinux (
       lib.hm.dag.entryAfter
@@ -125,43 +102,6 @@ in
           ${pkgs.bash}/bin/bash ${configDir}/cliamp/sync-radio-archive-playlists.sh || true
       ''
     );
-
-    installHerdrPlugins = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      herdrBin="${pkgs.herdr}/bin/herdr"
-      if [ -x "$herdrBin" ]; then
-        # Plugin installs download release assets. Do not pin cargo or rustc:
-        # that puts the compiler and LLVM in every Home Manager generation.
-        # install-plugins.sh fetches a toolchain with nix shell only if a
-        # prebuilt install fails.
-        herdrPluginPath="${
-          lib.makeBinPath [
-            pkgs.bash
-            pkgs.coreutils
-            pkgs.curl
-            pkgs.gawk
-            pkgs.git
-            pkgs.gnugrep
-            pkgs.gnutar
-            pkgs.gzip
-            pkgs.jq
-          ]
-        }:$PATH"
-        export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
-        export NIX_SSL_CERT_FILE="$SSL_CERT_FILE"
-        export PATH="$herdrPluginPath"
-
-        # Retired plugins / IDs from earlier experiments.
-        "$herdrBin" plugin unlink fish.herdr-workspacex >/dev/null 2>&1 || true
-        "$herdrBin" plugin uninstall rmarganti.herdr-pluck >/dev/null 2>&1 || true
-        "$herdrBin" plugin unlink rmarganti.herdr-pluck >/dev/null 2>&1 || true
-
-        if ! ${pkgs.bash}/bin/bash ${configDir}/herdr/install-plugins.sh \
-          "$herdrBin" ${configDir}/herdr/plugins.json; then
-          echo "warning: pinned Herdr plugins need reconciliation; inspect installed state before retrying" >&2
-        fi
-        "$herdrBin" server reload-config >/dev/null 2>&1 || true
-      fi
-    '';
 
     # The app rewrites settings.json (zoom, Settings UI), so merge the TUI's
     # carried-over preferences instead of linking a read-only file.
@@ -217,25 +157,6 @@ in
         done
       ''
     );
-
-    repairHerdrPluginRuntimes = lib.mkIf pkgs.stdenv.isLinux (
-      lib.hm.dag.entryAfter [ "installHerdrPlugins" ] ''
-        export PATH="${
-          lib.makeBinPath [
-            pkgs.patchelf
-            pkgs.jq
-          ]
-        }:$PATH"
-        run ${pkgs.bash}/bin/bash ${configDir}/herdr/repair-plugin-runtimes.sh \
-          ${pkgs.herdr}/bin/herdr \
-          ${pkgs.stdenv.cc.bintools.dynamicLinker} \
-          ${lib.makeLibraryPath [
-            pkgs.glibc
-            pkgs.stdenv.cc.cc.lib
-          ]}
-      ''
-    );
-
   };
 
   xdg.configFile = lib.optionalAttrs isGraphicalLinux {

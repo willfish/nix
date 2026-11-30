@@ -32,5 +32,5 @@ Before claiming harness maintenance is complete, run from the dotfiles checkout:
 
 ```bash
 direnv exec . nix shell .#repo-tools -c audit-skills --root "$PWD"
-nix build .#homeConfigurations.william-linux.activationPackage --dry-run
+nix build '.#homeConfigurations."william@andromeda".activationPackage' --dry-run
 ```

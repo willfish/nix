@@ -1,12 +1,11 @@
 {
   description = ''
-    Configurations for my NixOS systems and Home Manager setup.
+    NixOS, nix-darwin, and Home Manager configurations.
 
     - Andromeda is a NixOS configuration for my Thelio Major Threadripper desktop computer.
-    - Starfish is a NixOS configuration for my Dell Precision 5750 laptop.
     - Foundation is a NixOS configuration for my Framework 13 AMD AI-300 Series laptop.
     - Terminus is a NixOS configuration for my Beelink NAS / headless host.
-    - Home Manager configuration for my user account on all systems.
+    - Relay is a nix-darwin configuration for my headless Mac Mini.
   '';
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -36,10 +35,6 @@
     };
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    stylix = {
-      url = "github:nix-community/stylix/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-index-database = {
@@ -82,11 +77,6 @@
     herdr.url = "github:herdrdev/herdr-nix";
     herdr-copy-mode-source = {
       url = "github:willfish/herdr-copy-mode";
-      flake = false;
-    };
-    # Source for the Pi integration asset. Keep this on the same stable tag as herdr-nix.
-    herdr-source = {
-      url = "github:herdrdev/herdr/v0.9.5";
       flake = false;
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
@@ -190,9 +180,6 @@
       url = "github:omacom/ttfx";
       flake = false;
     };
-    # Remote branch used only for packages under review (e.g. bootdev-cli PR).
-    # Remove this input once the package is available in the pinned nixpkgs release.
-    # nixpkgs-local.url = "github:willfish/nixpkgs/bootdev-cli-1.30.0";
     # Tailscale 1.102.3; nixos-26.05 is still on 1.98.10. Drop once the release
     # channel ships a current stable client.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -203,7 +190,6 @@
       pre-commit-hooks,
       flake-parts,
       treefmt-nix,
-      stylix,
       nix-index-database,
       home-manager,
       sops-nix,
@@ -216,10 +202,8 @@
       newrelic-mcp,
       arxiv-mcp,
       herdr,
-      herdr-source,
       llm-agents,
       nixos-hardware,
-      # nixpkgs-local,
       nixpkgs-unstable,
       ...
     }:
@@ -250,14 +234,11 @@
           arxiv-mcp = arxiv-mcp.packages.${system}.default;
           arxiv-library = arxiv-mcp.packages.${system}.maintenance;
           herdr = herdr.packages.${system}.default;
-          herdr-source = herdr-source.outPath;
           pi-coding-agent = _final.callPackage ./home/user/pi-package.nix {
             source = inputs.pi-source;
           };
           # Use the newer MCP and TLS stack with this server, not across the home.
           inherit (nixpkgs-unstable.legacyPackages.${system}) mcp-nixos;
-          # Other agent CLIs come from llm-agents, not the nixpkgs pin.
-          opencode = llm-agents.packages.${system}.opencode;
           opencode2 = _final.callPackage ./home/user/opencode-package.nix {
             source = inputs.opencode-source;
             bun = inputs.nixpkgs-unstable.legacyPackages.${system}.bun;
@@ -403,7 +384,6 @@
       publicHomeModules = [
         { _module.args.omarchy-local-ai = inputs.omarchy-local-ai; }
         { _module.args.upstreamSources = upstreamSources; }
-        stylix.homeModules.stylix
         nix-index-database.homeModules.default
         sops-nix.homeManagerModules.sops
         inputs.hex.homeManagerModules.hex
@@ -501,10 +481,6 @@
             system = linuxSystem;
             modules = nixosBaseModules ++ [ ./system/andromeda/configuration.nix ];
           };
-          starfish = lib.nixosSystem {
-            system = linuxSystem;
-            modules = nixosBaseModules ++ [ ./system/starfish/configuration.nix ];
-          };
           foundation = lib.nixosSystem {
             system = linuxSystem;
             modules = nixosBaseModules ++ [ ./system/foundation/configuration.nix ];
@@ -533,7 +509,6 @@
                   inherit hostName;
                 };
               };
-            williamLinux = mkWilliamLinux null;
             darwinHomes = lib.mapAttrs (
               hostName: _:
               home-manager.lib.homeManagerConfiguration {
@@ -552,11 +527,7 @@
               username = "laptop";
               homeDirectory = "/home/laptop";
             };
-            william = williamLinux;
-            william-linux = williamLinux;
-            william-darwin = darwinHomes.relay;
             "william@foundation" = mkWilliamLinux "foundation";
-            "william@starfish" = mkWilliamLinux "starfish";
             "william@andromeda" = mkWilliamLinux "andromeda";
             "william@terminus" = mkWilliamLinux "terminus";
           }
@@ -600,8 +571,6 @@
             mcp-dap-server = pkgs.callPackage ./home/user/mcp-packages/mcp-dap-server.nix {
               source = upstreamSources.mcpDap;
             };
-            tailscale-proxy = import ./programs/tailscale-proxy { inherit pkgs; };
-            assistant-tools = import ./programs/assistant-tools { inherit pkgs; };
             agent-usage = import ./programs/agent-usage { inherit pkgs; };
             arxiv-status = import ./programs/arxiv-status { inherit pkgs; };
             github-notification-watch = import ./programs/github-notification-watch { inherit pkgs; };
@@ -630,11 +599,6 @@
             aws-access-portal = import ./programs/aws-access-portal { inherit pkgs; };
             slack-session = import ./programs/slack-session { inherit pkgs; };
             prompt-capture-mitm = import ./programs/prompt-capture { inherit pkgs; };
-            # Existing package entry points remain compatible with scripts and callers.
-            github-watch = config.packages.github-notification-watch;
-            daily-workflow = config.packages.daily-launcher;
-            hermes-tools = config.packages.hermes-config;
-            darwin-tools = config.packages.darwin-deployment;
             telegram-login = import ./programs/telegram-login {
               inherit pkgs;
               interpreter = (pkgs.callPackage ./home/user/mcp-packages/telegram-mcp.nix { }).passthru.interpreter;
@@ -650,9 +614,7 @@
             panel-settings = import ./programs/panel-settings { inherit pkgs; };
             login-theme-apply = import ./programs/login-theme-apply { inherit pkgs; };
             nm-auto-secret-agent = import ./programs/nm-auto-secret-agent { inherit pkgs; };
-            greeter-select = config.packages.login-theme-apply;
             memscope = pkgs.callPackage ./programs/memscope { };
-            pi-voice-client = import ./programs/pi-voice-client { inherit pkgs; };
             herdr-sleep-inhibit = import ./programs/herdr-sleep-inhibit { inherit pkgs; };
           }
           //

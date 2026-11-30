@@ -1,10 +1,7 @@
 { config, lib, ... }:
 let
   cfg = config.dotfiles;
-  full = builtins.elem cfg.role [
-    "workstation"
-    "legacy"
-  ];
+  full = cfg.role == "workstation";
 in
 {
   # Imported only in the authenticated composition, never by a public home.

@@ -13,13 +13,6 @@ or change build systems merely to make every tree look identical.
 Upstream package definitions remain in their integration layer; this directory
 is not a vendor tree.
 
-## Voice client and service
-
-- [pi-voice-client](pi-voice-client) owns the desktop UI, recording/playback,
-  controls and Pi/Herdr session integration. Speech goes to Deepgram. Public
-  commands remain `pi-voice`, `pi-voice-osd` and the existing launchers. The
-  `*-c` executables are private implementation entry points behind those wrappers.
-
 ## Find a program
 
 Platforms describe intended runtime scope, not a claim of native-host testing.
@@ -31,7 +24,6 @@ Read each program's README for its authorization boundary and manual checks.
 | [arxiv-status](arxiv-status) | Cached arXiv notification status | `hypr-arxiv-status` | Desktop |
 | [audiobook-library](audiobook-library) | Inspect source inventories and destination duplicates | `qbittorrent-inventory`, `source-target-duplicate-check`, `libation-inventory` | Unix |
 | [audit-skills](audit-skills) | Audit skill metadata and deployment references | `audit-skills` | Unix |
-| [assistant-tools](assistant-tools) | Scoped filesystem and web MCP service | `local-assistant-tools` | Unix |
 | [aws-access-portal](aws-access-portal) | Authorized AWS portal login and credential export | MCP wrapper | Unix |
 | [check-flake-lock-update](check-flake-lock-update) | Validate lock updates against the owner policy | `check-flake-lock-update` | Unix |
 | [color-contrast](color-contrast) | Calculate color contrast ratios | `contrast` | Unix |
@@ -54,11 +46,9 @@ Read each program's README for its authorization boundary and manual checks.
 | [panel-settings](panel-settings) | Publish calendar and weather settings | `hypr-calendar-settings`, `hypr-weather-settings` | Desktop |
 | [pi-config](pi-config) | Merge Pi configuration and validate capture bus hosts | `pi-merge-auth`, `pi-merge-settings`, `pi-capture-bus-host` | Unix |
 | [pi-token-report](pi-token-report) | Produce private token-usage reports from authorized captures | `pi-token-report` | Unix |
-| [pi-voice-client](pi-voice-client) | Voice UI and session integration | `pi-voice`, `pi-voice-osd` wrappers | Linux desktop |
 | [prompt-capture](prompt-capture) | Record opt-in LLM traffic through mitmproxy | `prompt-capture` wrapper | Unix |
 | [slack-session](slack-session) | Refresh an authorized Slack browser session | `slack-refresh-session` | Unix |
 | [standup-recap](standup-recap) | Fill the daily note with the previous working day via Pi | `standup-recap`, user timer | Linux desktop |
-| [tailscale-proxy](tailscale-proxy) | Tailnet-aware HTTP and WebSocket proxy | `tailscale-open-proxy` | Unix |
 | [telegram-login](telegram-login) | Interactive Telegram session setup | `telegram-mcp-login` | Unix |
 | [theme-menu](theme-menu) | Select and publish desktop themes | `theme-menu` | Linux desktop |
 | [upstream-status](upstream-status) | Report pinned upstreams that trail their repositories | `upstream-status` | Unix |
@@ -71,10 +61,8 @@ Name programs for their job, not their language or the caller that happens to
 use them. Keep cohesive product families together. A source/package rename does
 not require changing a public command or service ID.
 
-The old flake attributes `github-watch`, `daily-workflow`, `greeter-select`,
-`hermes-tools` and `darwin-tools` remain aliases of the clearer package names.
-For example, both `.#daily-launcher` and `.#daily-workflow` provide the existing
-`daily-workflow` command. [repo-tools](collections/repo-tools) and
+The `.#daily-launcher` package provides the `daily-workflow` command.
+[repo-tools](collections/repo-tools) and
 [skill-tools](collections/skill-tools) remain compatibility collections of the
 individually named packages. No root service rollout is implied by a source move.
 

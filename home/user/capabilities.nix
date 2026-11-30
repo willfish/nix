@@ -13,12 +13,8 @@ let
     andromeda = "workstation";
     relay = "automation";
     terminus = "nas";
-    starfish = "legacy";
   };
-  full = builtins.elem cfg.role [
-    "workstation"
-    "legacy"
-  ];
+  full = cfg.role == "workstation";
   interactive = cfg.role != "nas";
   headlessDarwin = pkgs.stdenv.isDarwin && cfg.role == "automation";
   capability = description: lib.mkEnableOption description;
@@ -40,10 +36,9 @@ in
         "workstation"
         "automation"
         "nas"
-        "legacy"
       ];
-      default = roles.${if hostName == null then "" else hostName} or "legacy";
-      description = "Host purpose. Legacy preserves unclassified homes until explicitly assigned.";
+      default = roles.${if hostName == null then "" else hostName} or "workstation";
+      description = "Host purpose. Homes without a known host use the workstation role.";
     };
     darwinSystemServices = lib.mkOption {
       type = lib.types.bool;

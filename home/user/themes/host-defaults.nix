@@ -5,7 +5,6 @@ let
   defaults = {
     andromeda = "rose-pine";
     foundation = "tokyo-night";
-    starfish = "jade-horse";
     terminus = "catppuccin";
     relay = "gruvbox";
   };

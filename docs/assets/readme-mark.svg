@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="400" height="196" viewBox="0 0 400 196" role="img" aria-labelledby="title desc">
   <title id="title">dotfiles · NixOS and macOS</title>
-  <desc id="desc">Home Manager configurations for Andromeda, Starfish, Foundation, Terminus and Relay. Each host has a labelled colour swatch.</desc>
+  <desc id="desc">Home Manager configurations for Andromeda, Foundation, Terminus and Relay. Each host has a labelled colour swatch.</desc>
   <!-- Original vector artwork. Text stays editable; no embedded fonts or external assets.
        Font: DejaVu Sans (local, permissive DejaVu licence), then sans-serif.
        Palette: locked Omarchy themes/rose-pine/colors.toml, imported by
@@ -23,10 +23,8 @@
     <g font-size="18" fill="#575279">
       <circle cx="25" cy="142" r="5" fill="#286983"/>
       <text x="37" y="148">andromeda</text>
-      <circle cx="167" cy="142" r="5" fill="#b4637a"/>
-      <text x="179" y="148">starfish</text>
-      <circle cx="270" cy="142" r="5" fill="#907aa9"/>
-      <text x="282" y="148">foundation</text>
+      <circle cx="167" cy="142" r="5" fill="#907aa9"/>
+      <text x="179" y="148">foundation</text>
       <circle cx="25" cy="172" r="5" fill="#56949f"/>
       <text x="37" y="178">terminus</text>
       <circle cx="167" cy="172" r="5" fill="#cf8057"/>

@@ -159,7 +159,6 @@
       '';
       catalogue = import ./themes/palettes.nix;
       themeRender = import ./themes/hyprland.nix { inherit lib; };
-      voiceFeatures = import ./voice-supported.nix { inherit pkgs hostName; };
       themeState = "${config.xdg.stateHome}/theme-menu/active";
       themeFile = name: "${themeState}/${name}";
       paletteFor =
@@ -308,7 +307,7 @@
               exit 1
               ;;
           esac
-          for name in hyprland.conf fuzzel.ini walker.css waybar.css hyprlock.conf swaylock.conf gtk.css mako.conf colors.toml shell.toml; do
+          for name in hyprland.conf fuzzel.ini walker.css waybar.css hyprlock.conf swaylock.conf gtk.css colors.toml shell.toml; do
             if [ ! -s "$state/$name" ]; then
               install -m 0644 ${themeFallback}/"$mode/$name" "$state/$name"
             fi
@@ -520,13 +519,7 @@
         "${settings.bindings.workspaceMod}, ${toString n}, Switch to workspace ${toString n}, workspace, ${toString n}"
         "${settings.bindings.workspaceMoveMod}, ${toString n}, Move window to workspace ${toString n}, movetoworkspace, ${toString n}"
       ]) (lib.genList (i: i + 1) settings.workspaces);
-      voiceBinds =
-        lib.optionals voiceFeatures.stt [
-          settings.voice.interact
-          settings.voice.send
-          settings.voice.menu
-        ]
-        ++ lib.optionals voiceFeatures.pi [ settings.voice.read ];
+      dictationBinds = lib.optionals config.programs.hex.enable settings.bindings.dictation;
       colourFields = {
         "col.active_border" = "$theme_active_border";
         "col.inactive_border" = "$theme_inactive_border";
@@ -733,7 +726,7 @@
               "SUPER CTRL, V, Video message, exec, ${record}/bin/hypr-record camera"
             ]
             ++ workspaceBinds
-            ++ voiceBinds;
+            ++ dictationBinds;
           inherit (settings.bindings) bindr bindm;
           bindle = map (
             if allAudioDevices then
@@ -1139,16 +1132,6 @@
 
       xdg.configFile."omarchy/branding/screensaver.txt".source = ../config/hyprland/screensaver.txt;
 
-      xdg.configFile."mako/config".text = ''
-        include=${themeFile "mako.conf"}
-        width=${toString settings.notifications.width}
-        anchor=${settings.notifications.anchor}
-        default-timeout=${toString settings.notifications.timeoutMs}
-        layer=overlay
-        icons=1
-        max-visible=5
-      '';
-
       xdg.dataFile."theme-menu/omarchy-LICENSE".source = omarchy.license;
 
       systemd.user.services.hypr-dock-displays = lib.mkIf isFoundation {
@@ -1216,17 +1199,6 @@
           RestartSec = 2;
         };
         Install.WantedBy = [ "hyprland-session.target" ];
-      };
-
-      # Mako no longer owns the notification bus. The unit stays defined so
-      # activation removes the old start, and it cannot launch beside Omapager.
-      systemd.user.services.mako = {
-        Unit = {
-          Description = "Retired notification daemon";
-          ConditionPathExists = "/var/empty/mako-retired";
-        };
-        Service.ExecStart = "${pkgs.coreutils}/bin/false";
-        Install.WantedBy = lib.mkForce [ ];
       };
 
       # Herdr reports working, blocked, idle and done. Hold logind idle and

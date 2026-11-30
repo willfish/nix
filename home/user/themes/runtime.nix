@@ -9,7 +9,6 @@ let
   state = "${config.xdg.stateHome}/theme-menu";
   controller = import ../../../programs/theme-menu { inherit pkgs; };
   render = import ./render.nix { inherit lib; };
-  herdrTheme = import ./herdr.nix { };
   btopTheme = import ./btop.nix { inherit lib; };
   telegramTheme = import ./telegram.nix { inherit lib pkgs; };
   hyprland = import ./hyprland.nix { inherit lib; };
@@ -17,47 +16,6 @@ let
   omarchy = import ./omarchy.nix { inherit lib pkgs; };
   # Rendered theme text is content-addressed. A nixpkgs bump must not rebuild it.
   textFile = name: text: builtins.toFile name text;
-  tomlString =
-    value: if builtins.isBool value then (if value then "true" else "false") else builtins.toJSON value;
-  tomlPairs =
-    attrs:
-    lib.concatMapStringsSep "\n" (name: "${name} = ${tomlString attrs.${name}}") (
-      lib.sort builtins.lessThan (lib.attrNames attrs)
-    );
-  herdrToml =
-    config:
-    let
-      flat = lib.filterAttrs (name: _: name != "custom") config;
-      custom = mode: ''
-        [theme.custom.${mode}]
-        ${tomlPairs config.custom.${mode}}
-      '';
-    in
-    ''
-      [theme]
-      ${tomlPairs flat}
-
-      ${custom "dark"}
-      ${custom "light"}
-    '';
-  spliceTheme =
-    text: replacement:
-    let
-      lines = lib.splitString "\n" text;
-      start = lib.lists.findFirstIndex (line: line == "[theme]") null lines;
-      rest = if start == null then [ ] else lib.sublist (start + 1) (builtins.length lines) lines;
-      end =
-        if start == null then
-          null
-        else
-          lib.lists.findFirstIndex (line: lib.hasPrefix "[" line && !lib.hasPrefix "[theme" line) null rest;
-    in
-    assert lib.assertMsg (start != null && end != null) "herdr config is missing a [theme] section";
-    lib.concatStringsSep "\n" (
-      lib.sublist 0 start lines
-      ++ lib.splitString "\n" (lib.removeSuffix "\n" replacement)
-      ++ lib.sublist (start + 1 + end) (builtins.length lines) lines
-    );
   wallpaperSettings = (import ../../config/hyprland/settings.nix).wallpaper;
   configuredAppearance = (import ../../config/hyprland/settings.nix).appearance;
   preferredPalette = configuredAppearance.palette;
@@ -142,12 +100,6 @@ let
   entries = lib.mapAttrs (
     host: theme:
     let
-      herdrConfig = herdrTheme.configTheme theme (
-        lib.genAttrs [ "light" "dark" ] (mode: render.herdr theme.${mode})
-      );
-      herdr = textFile "${host}-herdr.toml" (
-        spliceTheme (builtins.readFile ../../config/herdr/config.toml) (herdrToml herdrConfig)
-      );
       nvim = lib.genAttrs [ "light" "dark" ] (mode: lib.mapAttrs (_: c: "#${c}") theme.${mode});
       artwork = omarchy.selection theme;
     in
@@ -157,7 +109,6 @@ let
       id = theme.herdr.name;
       inherit nvim;
       inherit (artwork) backgrounds preferred wallpaperColor;
-      herdrTheme = herdrConfig;
       session = lib.genAttrs [ "light" "dark" ] (
         mode:
         let
@@ -179,7 +130,6 @@ let
         }
       );
       files = {
-        "herdr.toml" = herdr;
         "host-palettes.json" = textFile "${host}-nvim.json" (builtins.toJSON nvim);
         "btop.theme" = textFile "btop-${host}.theme" (
           btopTheme theme.herdr.name theme.${theme.nativeMode or "dark"}

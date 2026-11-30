@@ -1193,11 +1193,7 @@ fn host_enablement_retains_private_graphical_boundary() {
         return;
     };
     let wiring = JsonParser::parse(&fs::read_to_string(path).unwrap());
-    for name in [
-        "william@foundation",
-        "william@andromeda",
-        "william@starfish",
-    ] {
+    for name in ["william@foundation", "william@andromeda"] {
         let config = wiring.get(name);
         assert_eq!(config.get("private"), &Json::Bool(true));
         let agent = config.get("agent");
@@ -1239,7 +1235,7 @@ fn host_enablement_retains_private_graphical_boundary() {
         );
         assert_eq!(watcher.get("Service").get("RestartSec"), &Json::Number(3.0));
     }
-    for name in ["william@terminus", "william-darwin"] {
+    for name in ["william@terminus", "william@relay"] {
         assert_eq!(wiring.get(name).get("agent"), &Json::Null);
         assert_eq!(wiring.get(name).get("watcher"), &Json::Null);
     }

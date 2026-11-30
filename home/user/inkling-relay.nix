@@ -2,9 +2,12 @@
   config,
   lib,
   pkgs,
-  modelRoot,
+  hostName,
+  ...
 }:
 let
+  enabled = pkgs.stdenv.isDarwin && hostName == "relay";
+  modelRoot = "/Volumes/Expansion/Models";
   data = "${config.xdg.dataHome}/inkling-relay";
   model = "${modelRoot}/Inkling/mlx-4bit";
   environment = "${data}/mlx-vlm-0.8.1";
@@ -60,8 +63,6 @@ let
     main()
     ' --host 127.0.0.1 --port 18081 --model ${lib.escapeShellArg model} --max-kv-size 65536
   '';
-in
-{
   setup = pkgs.writeShellApplication {
     name = "inkling-relay-setup";
     runtimeInputs = [ pkgs.uv ];
@@ -111,4 +112,122 @@ in
         ]}
     '';
   };
+  # Hermes requires a context of at least 64,000 tokens.
+  hermesContextSize = 65536;
+  hermesReasoning = "medium";
+  hermesOverlay = pkgs.writeText "local-qwen-hermes.json" (
+    builtins.toJSON {
+      model = {
+        default = "inkling-2-mini";
+        provider = "qwen-local";
+        base_url = "http://127.0.0.1:8081/v1";
+        api_key = "";
+        context_length = hermesContextSize;
+      };
+      custom_providers = [
+        {
+          name = "qwen-local";
+          base_url = "http://127.0.0.1:8081/v1";
+          api_key = "";
+          key_env = "LOCAL_QWEN_API_KEY";
+          api_mode = "chat_completions";
+          # MLX reads the effort from the OpenAI request body.
+          extra_body = {
+            reasoning_effort = hermesReasoning;
+          };
+        }
+      ];
+      agent = {
+        max_turns = "unlimited";
+        reasoning_effort = hermesReasoning;
+      };
+      terminal = {
+        backend = "local";
+        cwd = ".";
+      };
+      platform_toolsets.cli = [
+        "terminal"
+        "file"
+      ];
+      compression = {
+        enabled = true;
+        threshold = 0.75;
+        # Keep room for reasoning and tools inside the served context window.
+        threshold_tokens = hermesContextSize * 3 / 4;
+        progress_notices = true;
+        abort_on_summary_failure = true;
+      };
+      auxiliary = {
+        compression = {
+          provider = "main";
+          model = "";
+          base_url = "";
+          api_key = "";
+          timeout = 1800;
+          reasoning_effort = "none";
+          fallback_chain = [ ];
+          extra_body = {
+            reasoning_effort = "none";
+          };
+        };
+        title_generation = {
+          enabled = false;
+          provider = "none";
+        };
+        background_review = {
+          enabled = false;
+          provider = "none";
+        };
+        triage_specifier.provider = "none";
+        curator.provider = "none";
+      };
+      fallback_providers = [ ];
+      fallback_model = null;
+      display = {
+        streaming = true;
+        show_reasoning = true;
+      };
+    }
+  );
+  qwen = pkgs.writeShellApplication {
+    name = "qwen";
+    text = ''
+      export LOCAL_QWEN_API_KEY
+      LOCAL_QWEN_API_KEY="$(< ${lib.escapeShellArg keyFile})"
+      export TERMINAL_CWD="$PWD"
+      exec ${pkgs.hermes-agent}/bin/hermes -p qwen --yolo --in "$PWD" "$@"
+    '';
+  };
+in
+lib.mkIf enabled {
+  home.sessionVariables.OLLAMA_MODELS = "${modelRoot}/Ollama/models";
+  home.packages = [
+    setup
+    server
+  ];
+
+  # Keep the installed org.nixos.strata label and preflight registration.
+  dotfiles.darwinDaemons.strata = lib.mkIf config.dotfiles.darwinSystemServices {
+    ProgramArguments = [ "${server}/bin/inkling-relay-server" ];
+    RunAtLoad = true;
+    KeepAlive.SuccessfulExit = false;
+    ThrottleInterval = 30;
+    # Background launchd scheduling throttles MLX decode even with idle memory.
+    ProcessType = "Interactive";
+    StandardOutPath = "${config.home.homeDirectory}/Library/Logs/strata.log";
+    StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/strata.log";
+  };
+
+  dotfiles.hermes.qwenOverlay = "${hermesOverlay}";
+  home.activation.configureLocalHermes =
+    lib.hm.dag.entryAfter [ "writeBoundary" "configureHermesDeclaration" ]
+      ''
+        if [ -x ${lib.escapeShellArg "${pkgs.hermes-agent}/bin/hermes"} ]; then
+          qwenPath=${lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/qwen"}
+          if [ -f "$qwenPath" ] && [ ! -e "$qwenPath.before-local-llm" ]; then
+            ${pkgs.coreutils}/bin/cp -p "$qwenPath" "$qwenPath.before-local-llm"
+          fi
+          ${pkgs.coreutils}/bin/install -m 0755 ${qwen}/bin/qwen "$qwenPath"
+        fi
+      '';
 }

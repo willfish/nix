@@ -10,6 +10,12 @@ let
   catalogue = import ./themes/palettes.nix;
   desktopSettings = import ../config/hyprland/settings.nix;
   desktopAppearance = desktopSettings.appearance;
+  omarchyFontconfig = import ../config/fontconfig/omarchy-conf.nix {
+    inherit (desktopAppearance) font serifFont monoFont;
+    emoji = "Noto Color Emoji";
+    arabic = "Noto Naskh Arabic";
+    urdu = "Noto Nastaliq Urdu";
+  };
   pointer = desktopSettings.cursor;
   ghosttyConfig = builtins.readFile ../config/ghostty/config;
   defaultHost = (import ./themes/host-defaults.nix).forHost hostName;
@@ -42,7 +48,6 @@ let
 in
 {
   _module.args.hostTheme = theme;
-  _module.args.herdrThemeFile = if isGraphicalLinux then runtime.file "herdr.toml" else null;
   _module.args.piThemeArgs =
     if isGraphicalLinux then
       "--theme ${runtime.state}/active/host-light.json --theme ${runtime.state}/active/host-dark.json --use-theme host-light/host-dark"
@@ -51,11 +56,29 @@ in
 
   # theme-menu selects a content-addressed GTK theme so Brave also reloads
   # same-mode palette changes. Do not pin gtk.theme in settings.ini or dconf.
-  home.packages = lib.optionals isGraphicalLinux [
-    runtime.package
-    runtime.gtkThemes
-    pkgs.adw-gtk3
-  ];
+  home.packages =
+    (with pkgs; [
+      nerd-fonts.jetbrains-mono
+      liberation_ttf
+      noto-fonts-color-emoji
+    ])
+    ++ lib.optionals isGraphicalLinux [
+      pkgs.noto-fonts
+      pkgs.noto-fonts-cjk-sans
+      runtime.package
+      runtime.gtkThemes
+      pkgs.adw-gtk3
+    ];
+
+  fonts.fontconfig = {
+    enable = true;
+    configFile.omarchy = {
+      enable = true;
+      label = "omarchy";
+      priority = 90;
+      text = omarchyFontconfig;
+    };
+  };
 
   programs.btop = {
     enable = true;
@@ -69,22 +92,13 @@ in
     };
   };
 
-  # These applications have native runtime light/dark selection. Do not let a
-  # second theming module replace their paired configuration with a fixed theme.
-  stylix.targets.ghostty.enable = false;
-  stylix.targets.neovim.enable = false;
-  stylix.targets.fish.enable = false;
-  stylix.targets.gtk.enable = false;
-  stylix.targets.qt.enable = false;
-  stylix.targets.kde.enable = false;
-
   programs.fish.interactiveShellInit = lib.mkAfter (
     builtins.readFile ../config/fish/host-colours.fish
   );
 
   home.file = {
     # Keep ownership of the existing directory symlink for a clean HM migration.
-    ".config/ghostty" = lib.mkIf (!pkgs.stdenv.isDarwin || config.dotfiles.capabilities.localTerminal) {
+    ".config/ghostty" = lib.mkIf pkgs.stdenv.isLinux {
       source = pkgs.linkFarm "host-ghostty" [
         {
           name = "config";
@@ -166,8 +180,9 @@ in
   gtk = lib.mkIf isGraphicalLinux {
     enable = true;
     font = {
-      inherit (config.stylix.fonts.sansSerif) package name;
-      size = config.stylix.fonts.sizes.applications;
+      package = pkgs.liberation_ttf;
+      name = desktopAppearance.font;
+      size = desktopAppearance.fontSize;
     };
     theme = null;
     gtk4.theme = null;

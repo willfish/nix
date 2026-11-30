@@ -214,10 +214,7 @@ let
   herdrFocusPackage = import ../../programs/herdr-notification-focus { inherit pkgs; };
   herdrFocus = pkgs.writeShellApplication {
     name = "herdr-notification-focus";
-    runtimeInputs = [
-      pkgs.herdr
-      pkgs.hyprland
-    ];
+    runtimeInputs = [ pkgs.hyprland ];
     text = ''
       exec ${herdrFocusPackage}/bin/herdr-notification-focus "$@"
     '';

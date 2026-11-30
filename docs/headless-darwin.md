@@ -20,8 +20,7 @@ excluded from the headless profile. SSH uses the connecting machine's terminal.
 | Encrypted data and native SOPS integration | Private `nix-config` input |
 | CLI tools, Pi, accounting/email and agent configuration | Home Manager |
 
-Each registered node gets `darwinConfigurations.<node>` and
-`homeConfigurations."william@<node>"`. `william-darwin` remains Relay's alias.
+Relay uses `darwinConfigurations.relay` and `homeConfigurations."william@relay"`.
 Determinate owns Nix and its configuration (`nix.enable = false`). Keep existing
 SSH authentication, accounts, timezone, documentation and rollback tools. There
 is no wholesale SrvOS import, broader Nix trust, automatic account migration or
@@ -58,7 +57,7 @@ sudo. `--ask` requests confirmation before a needed system deployment and again
 before home activation. The paired path also accepts `--verbose`, `--quiet`,
 `--no-nom` and `--diff` (and their short forms). Other arguments are rejected
 before building; update flake inputs separately so both stages share one target.
-Legacy Darwin and Linux argument forwarding is unchanged.
+On Linux, `hmswitch` forwards arguments to `nh home switch`.
 
 A system-only change whose home generation is unchanged does not require a new
 home activation. Readiness gates startup, not live credential rotation: restart

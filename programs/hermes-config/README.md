@@ -3,7 +3,7 @@
 `hermes-export HOME ENCRYPTED_OUTPUT` captures a private Hermes declaration and
 passes it directly to SOPS on stdin. The output repository supplies its recipient
 policy. The command is installed on Relay; it is also available through
-`nix run .#hermes-tools -- HOME ENCRYPTED_OUTPUT` on Linux.
+`nix run .#hermes-config -- HOME ENCRYPTED_OUTPUT` on Linux.
 
 The exporter retains configuration and executable assets, not sessions or
 scheduler history. Existing Home Manager leaf symlinks remain owned elsewhere.

@@ -33,9 +33,9 @@ package definitions beside the source. Static configuration remains in
 
 ### System and home boundaries
 
-- **NixOS:** all four hosts inherit [base.nix](system/modules/base.nix), including boot, locale, Nix, the William account, Fish, NetworkManager, OpenSSH and Tailscale. The [workstation role](system/modules/workstation.nix) adds Hyprland, audio, printing, Bluetooth and Docker. The [server role](system/modules/server.nix) omits that layer and asserts that the display manager, X server and graphical boot remain disabled.
+- **NixOS:** all three NixOS hosts inherit [base.nix](system/modules/base.nix), including boot, locale, Nix, the William account, Fish, NetworkManager, OpenSSH and Tailscale. The [workstation role](system/modules/workstation.nix) adds Hyprland, audio, printing, Bluetooth and Docker. The [server role](system/modules/server.nix) omits that layer and asserts that the display manager, X server and graphical boot remain disabled.
 - **macOS:** [system/darwin/](system/darwin/) manages headless system jobs through nix-darwin. Home Manager supplies their user configuration. Relay's system pins its matching home generation, so changes must deploy as a pair. This is not a macOS installer.
-- **Home Manager:** [home/user/default.nix](home/user/default.nix) composes the user modules. [capabilities.nix](home/user/capabilities.nix) assigns `workstation`, `automation`, `nas` or `legacy` roles, controlling packages, integrations and services separately from hardware configuration.
+- **Home Manager:** [home/user/default.nix](home/user/default.nix) composes the user modules. [capabilities.nix](home/user/capabilities.nix) assigns `workstation`, `automation` or `nas` roles, controlling packages, integrations and services separately from hardware configuration.
 - **Public/private:** public homes include the shared modules without owner integrations. Owner homes additionally import the private `nix-config` and `agent-bus` inputs and `home/private.nix`. Named owner systems and homes require authenticated input access; they are not portable installation defaults. Keep credentials out of Nix expressions and the store.
 
 ### Other flake outputs
@@ -52,23 +52,15 @@ NixOS system attributes below live under `nixosConfigurations`; Relay lives unde
 | Host / system attribute | Machine and system role | Home attribute / role |
 | --- | --- | --- |
 | **andromeda** | Thelio Major Threadripper workstation; System76 support and NVIDIA RTX 5090 configuration | `william@andromeda`<br>`workstation` |
-| **starfish** | Dell Precision 5750 workstation; host-specific hardware and filesystem configuration | `william@starfish`<br>`legacy` |
 | **foundation** | Framework 13 AMD AI-300 workstation; nixos-hardware support | `william@foundation`<br>`workstation` |
 | **terminus** | Beelink headless NAS; ZFS media storage, Immich, Audiobookshelf and Pi Switchboard hub | `william@terminus`<br>`nas` |
 | **relay** | Apple Silicon headless macOS automation node | `william@relay`<br>`automation` |
 
-`legacy` preserves the full workstation capabilities for Starfish and generic Linux homes. Terminus excludes desktop configuration and work integrations while retaining maintenance and NAS tools. Relay uses headless browser automation rather than the workstation desktop profile.
+Terminus excludes desktop configuration and work integrations while retaining maintenance and NAS tools. Relay uses headless browser automation.
 
 Terminus receives `immichPkgs` from the locked unstable input for Immich; its main package set remains on the release input. Foundation receives `nixos-hardware` through its host special arguments. Host-specific services and hardware live in [system/](system/); do not substitute another host's configuration.
 
-### Homes without a host-qualified name
-
-| Home attribute | Intended use |
-| --- | --- |
-| `laptop` | Public reference identity, not the current user. The installer supplies the actual username, home and checkout paths. |
-| `william-linux` | Generic owner Linux home, with the `legacy` role. |
-| `william` | Alias of `william-linux`, not automatic platform detection. Avoid it on macOS. |
-| `william-darwin` | Alias of Relay's automation home, not a generic macOS desktop profile. |
+The `laptop` home is a public reference configuration. The installer supplies the actual username, home and checkout paths.
 
 ## What to run
 
@@ -123,9 +115,9 @@ For Home Manager, prefer the installed wrapper:
 hmswitch
 ```
 
-It selects a known Linux host's `william@<host>` home, falling back to `william-linux`. On Relay after the initial handover, it builds and deploys the matching Darwin system before activating that system's exact home generation; sudo may prompt. Use [headless macOS operations](docs/headless-darwin.md) for first handover, native SSH access and recovery. `hmswitch --dry` previews the Relay pair without activation.
+It selects the known host's `william@<host>` home. On Relay after the initial handover, it builds and deploys the matching Darwin system before activating that system's exact home generation; sudo may prompt. Use [headless macOS operations](docs/headless-darwin.md) for first handover, native SSH access and recovery. `hmswitch --dry` previews the Relay pair without activation.
 
-If invoking `nh` directly on Linux, pass the flake path and configuration separately, for example `nh home switch . --configuration william@foundation`. Do not use `nh home switch '.#william-darwin'`, or bypass Relay's paired deployment with a standalone home switch.
+If invoking `nh` directly on Linux, pass the flake path and configuration separately, for example `nh home switch . --configuration william@foundation`. On Relay, use `hmswitch` to deploy the system and home together.
 
 For routine read-only health reports, [Justfile](Justfile) provides `just health` for reachable known hosts and `just health terminus` for one host. `just terminus-health` adds detailed ZFS/SMART checks and may prompt for sudo.
 
@@ -178,7 +170,6 @@ Follow [AGENTS.md](AGENTS.md) when changing this repository: do not create branc
 | Change shared themes and fonts | [Appearance](docs/appearance.md) |
 | Use Pi's coding workflow | [Pi workflow](docs/pi-workflow.md) |
 | Configure Pi's MCP integration | [Pi MCP](docs/pi-mcp.md) |
-| Operate local models | [Local LLM](docs/local-llm.md) |
 | Change a C helper | [C programs](docs/c-programs.md) |
 | Refresh or re-serve the radio archive on Terminus | [Radio archive](docs/radio-archive.md) |
 

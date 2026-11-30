@@ -54,9 +54,7 @@
     ./hyprland.nix
     ./config.nix
     ./desktop-files.nix
-    ./voice.nix
     ./hex.nix
-    ./darwin.nix
     ./daily-workflow.nix
     ./newrelic-brief.nix
     ./email.nix
@@ -64,7 +62,7 @@
     ./git.nix
     ./llm-harness.nix
     ./antigravity.nix
-    ./local-llm.nix
+    ./inkling-relay.nix
     ./strata-relay.nix
     ./hermes.nix
     ./mcp.nix
@@ -78,6 +76,5 @@
     ./programs.nix
     ./prompt-capture-file.nix
     ./shells.nix
-    ./stylix.nix
   ];
 }

@@ -24,10 +24,10 @@ Fixtures are default-off, noninstalled and not registered as Meson tests or Nix
 checks. On Linux:
 
 ```sh
-direnv exec . nix develop .#daily-workflow -c meson setup \
+direnv exec . nix develop .#daily-launcher -c meson setup \
   /tmp/daily-workflow-build programs/daily-launcher \
   --buildtype=debugoptimized -Dfixtures=true
-direnv exec . nix develop .#daily-workflow -c meson compile \
+direnv exec . nix develop .#daily-launcher -c meson compile \
   -C /tmp/daily-workflow-build
 DAILY_WORKFLOW_BIN=/tmp/daily-workflow-build/daily-workflow \
 DAILY_WORKFLOW_PTY=/tmp/daily-workflow-build/daily-pty \
