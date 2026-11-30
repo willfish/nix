@@ -1,5 +1,6 @@
 {
   imports = [
+    ./packages.nix
     ./email.nix
     ./documents.nix
   ];

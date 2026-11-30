@@ -6,8 +6,8 @@
   ...
 }:
 let
-  settings = import ../../../home/config/hyprland/settings.nix;
-  omarchySource = import ./themes/omarchy-source.nix;
+  settings = import ../../../../home/config/hyprland/settings.nix;
+  omarchySource = import ../themes/omarchy-source.nix;
   # Catalogue source. The packaged daemon remains the 1.1.1-compatible shell
   # API; the Herdr focus patch tracks the current runExecArgv helper.
   pluginSrc = upstreamSources.omapager;
@@ -69,7 +69,7 @@ let
                 cp -r ${omarchySource}/shell/Ui/. "$out/shell/Ui/"
                 chmod -R u+w "$out"
                 omapager-prepare-shell "$out"
-                cp ${../../../home/config/hyprland/omapager/shell.qml} "$out/shell/shell.qml"
+                cp ${../../../../home/config/hyprland/omapager/shell.qml} "$out/shell/shell.qml"
                 cp -a ${pluginSrc}/. "$out/shell/omapager/"
                 chmod -R u+w "$out/shell/omapager"
                 rm -rf \

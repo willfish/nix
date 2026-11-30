@@ -7,13 +7,12 @@
   imports = [
     ./features.nix
     ./appearance.nix
-    ./config.nix
+    ./dotfiles.nix
     ./daily-agenda.nix
     ./environment.nix
     ./git.nix
     ./neovim.nix
     ./packages.nix
-    ./programs.nix
     ./shells.nix
   ];
 
@@ -30,6 +29,7 @@
   };
 
   config = {
+    dconf.enable = lib.mkIf (!config.features.desktop) false;
     home.stateVersion = "26.05";
     home.enableNixpkgsReleaseCheck = false;
     programs.home-manager.enable = true;

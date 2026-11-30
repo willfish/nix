@@ -7,11 +7,11 @@
 }:
 let
   inherit (config.desktop.localAi) sharedGpu;
-  settings = import ../../../home/config/hyprland/settings.nix;
-  omarchySource = import ./themes/omarchy-source.nix;
+  settings = import ../../../../home/config/hyprland/settings.nix;
+  omarchySource = import ../themes/omarchy-source.nix;
   source = omarchy-local-ai;
   strataRecipeJSON = builtins.toJSON (
-    import ../../../home/config/hyprland/local-ai/strata-recipe.nix
+    import ../../../../home/config/hyprland/local-ai/strata-recipe.nix
   );
   strataRecipe = pkgs.writeText "strata-recipe.json" strataRecipeJSON;
   catalogRevision = "${source.rev}-${
@@ -65,7 +65,7 @@ let
     pname = "omarchy-local-ai";
     inherit (manifest) version;
     src = source;
-    patches = [ ../../../home/config/hyprland/local-ai/nix.patch ];
+    patches = [ ../../../../home/config/hyprland/local-ai/nix.patch ];
     nativeBuildInputs = [
       pkgs.makeWrapper
       pkgs.jq
@@ -79,7 +79,7 @@ let
         '.hardware["rtx-5090-32gb"].recipes += $strata' \
         "$out/share/local-ai/recipes.json" > "$out/share/local-ai/recipes.json.tmp"
       mv "$out/share/local-ai/recipes.json.tmp" "$out/share/local-ai/recipes.json"
-      cp ${../../../home/config/hyprland/local-ai/nix.sh} "$out/share/local-ai/lib/nix.sh"
+      cp ${../../../../home/config/hyprland/local-ai/nix.sh} "$out/share/local-ai/lib/nix.sh"
       # The Omarchy installer/remover must never be offered as Nix package management.
       rm "$out/share/local-ai/bin/omarchy-install-ai-local" "$out/share/local-ai/bin/omarchy-remove-ai-local"
       patchShebangs "$out/share/local-ai/bin"
@@ -106,7 +106,7 @@ let
     cp -r ${omarchySource}/shell/Ui/. "$out/shell/Ui/"
     chmod -R u+w "$out"
     omapager-prepare-shell "$out"
-    cp ${../../../home/config/hyprland/local-ai/shell.qml} "$out/shell/shell.qml"
+    cp ${../../../../home/config/hyprland/local-ai/shell.qml} "$out/shell/shell.qml"
     cp ${backend}/share/local-ai/{*.qml,*.js,*.svg} "$out/shell/localai/"
     chmod -R u+w "$out/shell/localai"
     substituteInPlace "$out/shell/localai/Panel.qml" \

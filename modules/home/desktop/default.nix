@@ -4,25 +4,20 @@
     ./daily-workflow.nix
     ./desktop-files.nix
     ./hyprland.nix
-    ./hyprland-panels.nix
+    ./bar.nix
+    ./lock-and-idle.nix
+    ./wallpaper.nix
+    ./menus-and-screenshots.nix
+    ./browser.nix
+    ./packages.nix
+    ./panels
     ./launcher.nix
     ./network.nix
-    ./omapager.nix
-    ./omarchy-spotify.nix
+    ./panels/workspace-pager.nix
+    ./panels/media.nix
   ];
 
   options.desktop = {
-    locker = lib.mkOption {
-      type = lib.types.enum [
-        "hyprlock"
-        "swaylock"
-      ];
-      default = "hyprlock";
-      description = "Screen locker for the Hyprland session.";
-    };
-    allAudioDevices = lib.mkEnableOption "audio controls for all devices";
-    suspendStopsLocalAi = lib.mkEnableOption "stopping local AI workloads on suspend";
-    dockDisplays = lib.mkEnableOption "disabling the built-in display while an external display is connected";
     dictation.cpuOnly = lib.mkEnableOption "CPU transcription and software rendering for Hex";
     localAi = {
       enable = lib.mkEnableOption "the Omarchy local AI panel";

@@ -48,7 +48,11 @@ let
     module
     // {
       imports = map linuxHomeModule module.imports;
-      config = lib.mkIf pkgs.stdenv.isLinux module.config;
+      config = lib.mkMerge [
+        # pkgs itself is resolved through _module.args.
+        (lib.optionalAttrs (module.config ? _module) { inherit (module.config) _module; })
+        (lib.mkIf pkgs.stdenv.isLinux (removeAttrs module.config [ "_module" ]))
+      ];
     };
   darwinPublicHomeModules = [
     ../modules/home/core/public-darwin.nix

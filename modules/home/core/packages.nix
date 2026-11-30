@@ -60,63 +60,12 @@ in
       htop
       fastfetch
     ]
-    ++ lib.optionals features.work [
-      valkey
-      postgresql
-      awscli2
-      ssm-session-manager-plugin
-      terraform
-      terraform-docs
-      terragrunt
-      tflint
-    ]
-    ++ lib.optionals features.desktop [ xdg-terminal-exec ]
-    ++ lib.optionals features.email [ himalaya ]
+    # The same secret tooling supports accounting, work and personal automation.
     ++ lib.optionals (features.accounting || features.work || features.personal) [
       oath-toolkit
       local.totp-from-sops
       local.totp-sops-import
     ]
-    ++ lib.optionals features.documents [
-      # Document tools for workstation and accounting automation.
-      (texlive.combine {
-        inherit (texlive)
-          scheme-small
-          enumitem
-          titlesec
-          fancyhdr
-          parskip
-          booktabs
-          tools
-          collection-fontsrecommended
-          hyperref
-          xcolor
-          ;
-      }) # LaTeX distribution for PDF generation
-      pandoc # Universal markup converter
-
-    ]
-    ++ lib.optionals features.development [
-      openssl.dev
-      pkg-config
-      dive
-      lazydocker
-      # Project-specific dependencies should live in project dev shells.
-      bootdev-cli # Boot.dev lesson/challenge CLI
-      gcc # GNU Compiler Collection
-      go # Go compiler and tooling
-      gnumake # GNU Make build automation tool
-      makeWrapper # Nix utility to wrap executables with env vars
-      rumdl # Native Markdown linter
-      ruby
-    ]
-    ++ lib.optionals features.personal [
-      # Audio tools
-      ffmpeg # Audio/video conversion and inspection tools
-      sox # Sound processing tool
-
-    ]
-    ++ lib.optionals (features.personal && !(stdenv.isLinux && features.desktop)) [ mpv ]
     ++ lib.optionals stdenv.isLinux [
       local.memscope
       netcat-openbsd # Darwin supplies /usr/bin/nc; its Nix package is broken.
@@ -127,25 +76,5 @@ in
       nload # Network traffic and bandwidth monitor
       strace # System call tracer for debugging
       tshark # Network protocol analyzer (terminal version of Wireshark)
-    ]
-    ++ lib.optionals (stdenv.isLinux && features.desktop) [
-      local.cliamp # Terminal music player
-      evince # Omarchy's PDF reader
-      loupe # Omarchy's image viewer; the MIME defaults point image/* at org.gnome.Loupe.desktop
-      nautilus # Omarchy's file manager; GVfs is provided by the desktop service
-      sushi # Nautilus file previews
-      (mpv.override { scripts = [ mpvScripts.mpris ]; })
-      file-roller # Graphical archive manager for opening and extracting archives
-      ghostty # GPU-accelerated terminal emulator (system package on NixOS; set as default via TERMINAL + xdg-terminal-exec)
-      local.discord-themed # Follow the active desktop palette
-      libreoffice-qt-fresh # Office suite with Qt interface (docs, spreadsheets, etc.)
-      pavucontrol # Graphical PulseAudio volume control
-      qbittorrent # BitTorrent client with a user-friendly interface
-      local.telegram-themed # Follow the active desktop palette
-      wl-clipboard # Wayland clipboard tools for Hyprland, Hex and Neovim
-      xclip # Clipboard tool (macOS has native pbcopy/pbpaste)
-    ]
-    ++ lib.optionals (features.work && features.desktop) [
-      local.slack-themed
     ];
 }

@@ -11,7 +11,7 @@
     inputs.hex.homeManagerModules.hex
     inputs.pilot-reviews.homeManagerModules.default
     ../../modules/home/desktop/dictation.nix
-    ../../modules/home/desktop/omarchy-local-ai.nix
+    ../../modules/home/desktop/panels/local-ai.nix
     ../../modules/home/coding
     ../../modules/home/coding/pilot-reviews.nix
     ../../modules/home/work

@@ -85,6 +85,22 @@ in
     pkgs.local.repo-tools
   ];
 
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
+  programs.nix-index.enable = true;
+  programs.nix-index.enableFishIntegration = true;
+  programs.nix-index-database.comma.enable = true;
+
+  # Disable man-db cache generation during activation. The openssl package
+  # ships ~6200 man3 pages (including a cluster of OSSL_CMP_* ones that
+  # mandb 2.13.1 frequently fails to index). This produces noisy but harmless
+  # "failed to store entry" warnings in the man-cache step of `nh home switch`.
+  # Direct `man` still works; we just skip the (slow, spammy) whatis indexing.
+  programs.man.generateCaches = false;
+
   programs.bash = {
     enable = true;
     shellAliases = aliases;

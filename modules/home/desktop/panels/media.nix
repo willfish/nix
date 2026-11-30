@@ -6,8 +6,8 @@
   ...
 }:
 let
-  settings = import ../../../home/config/hyprland/settings.nix;
-  omarchySource = import ./themes/omarchy-source.nix;
+  settings = import ../../../../home/config/hyprland/settings.nix;
+  omarchySource = import ../themes/omarchy-source.nix;
   # Marketplace listing quickshell.spotify. The older verification snapshot is
   # not this player.
   pluginSrc = upstreamSources.omarchySpotify;
@@ -50,11 +50,11 @@ let
         cp -r ${omarchySource}/shell/Commons/. "$out/shell/Commons/"
         cp -r ${omarchySource}/shell/Ui/. "$out/shell/Ui/"
         chmod -R u+w "$out/shell"
-        patch --batch -d "$out" -p1 < ${../../../home/config/hyprland/spotify/color.patch}
-        cp ${../../../home/config/hyprland/spotify/shell.qml} "$out/shell/shell.qml"
+        patch --batch -d "$out" -p1 < ${../../../../home/config/hyprland/spotify/color.patch}
+        cp ${../../../../home/config/hyprland/spotify/shell.qml} "$out/shell/shell.qml"
         cp -a ${pluginSrc}/. "$out/shell/spotify/"
         chmod -R u+w "$out/shell/spotify"
-        patch --batch -d "$out/shell/spotify" -p1 < ${../../../home/config/hyprland/spotify/idle-restart.patch}
+        patch --batch -d "$out/shell/spotify" -p1 < ${../../../../home/config/hyprland/spotify/idle-restart.patch}
         rm -rf "$out/shell/spotify/docs" "$out/shell/spotify/tests" "$out/shell/spotify/preview.png" "$out/shell/spotify/.git"
         substituteInPlace "$out/shell/spotify/DaemonManager.qml" \
           --replace-fail '/usr/bin/bash' '${bash}'

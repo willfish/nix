@@ -3,6 +3,7 @@
   imports = [
     ./.
     ../coding/minimal.nix
+    ../coding/packages.nix
     ../personal/documents.nix
   ];
   features = {

@@ -1,5 +1,6 @@
 {
   imports = [
+    ./packages.nix
     ./daily-workflow.nix
     ./newrelic-brief.nix
   ];

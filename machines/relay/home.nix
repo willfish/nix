@@ -10,7 +10,7 @@
     ../../modules/home/ai/strata-rollback.nix
     ../../modules/home/owner.nix
     ../../modules/home/owner/assistant-services.nix
-    ../../modules/home/owner/relay-readiness.nix
+    ../../modules/home/macos-server-home.nix
   ];
   machine.name = "relay";
   machine.localModelProvider = "relay";

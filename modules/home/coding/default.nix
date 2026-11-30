@@ -1,5 +1,6 @@
 {
   imports = [
+    ./packages.nix
     ./minimal.nix
     ./antigravity-cli.nix
   ];
