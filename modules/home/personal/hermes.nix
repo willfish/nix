@@ -1,0 +1,56 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.dotfiles.hermes;
+  hermesHome = "${config.home.homeDirectory}/.hermes";
+  hermesTools = pkgs.local.hermes-config;
+in
+{
+  assertions = [
+    {
+      assertion = cfg.declarationFile != null;
+      message = "Relay requires an encrypted Hermes declaration from the private input.";
+    }
+  ];
+  home.packages = [
+    pkgs.local.hermes-agent
+    hermesTools
+  ];
+  home.sessionVariables.HERMES_MANAGED = "home-manager";
+  home.file.".hermes/.runtime-revision".text = "${pkgs.local.hermes-agent.sourceRevision}\n";
+  # Override the old imperative launcher, whose path precedes the Nix profile.
+  # Home Manager backs up the original during the first migration.
+  home.file.".local/bin/hermes".source = "${pkgs.local.hermes-agent}/bin/hermes";
+  home.activation.preserveImperativeHermes = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    launcher=${lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/hermes"}
+    if [ -f "$launcher" ] && [ ! -L "$launcher" ]; then
+      backup="$launcher.before-home-manager"
+      if [ -e "$backup" ]; then
+        ${pkgs.diffutils}/bin/cmp -s "$launcher" "$backup" || {
+          echo "Hermes launcher backup differs; refusing to overwrite it" >&2
+          exit 1
+        }
+        run ${pkgs.coreutils}/bin/rm "$launcher"
+      else
+        run ${pkgs.coreutils}/bin/mv "$launcher" "$backup"
+      fi
+    fi
+  '';
+  home.activation.configureHermesDeclaration = lib.hm.dag.entryAfter [ "writeBoundary" "sops-nix" ] ''
+    ${hermesTools}/bin/hermes-declaration \
+      ${
+        lib.escapeShellArg (
+          if cfg.declarationFile == null then "/missing-hermes-declaration" else cfg.declarationFile
+        )
+      } \
+      ${lib.escapeShellArg hermesHome} \
+      --qwen-overlay ${
+        lib.escapeShellArg (if cfg.qwenOverlay == null then "/missing-qwen-overlay" else cfg.qwenOverlay)
+      } \
+      --key-file ${lib.escapeShellArg "${config.xdg.configHome}/local-llm/api-key"}
+  '';
+}

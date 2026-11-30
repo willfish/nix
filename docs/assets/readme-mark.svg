@@ -4,7 +4,7 @@
   <!-- Original vector artwork. Text stays editable; no embedded fonts or external assets.
        Font: DejaVu Sans (local, permissive DejaVu licence), then sans-serif.
        Palette: locked Omarchy themes/rose-pine/colors.toml, imported by
-       home/user/themes/import-theme.nix; default for Andromeda and unknown hosts.
+       modules/home/desktop/themes/import-theme.nix; default for Andromeda and unknown hosts.
        Background #faf4ed; surface #f2e9e1; text #575279; accent #56949f.
        Secondary text uses light_foreground #6e6a86 for contrast; raw muted
        #cecacd is reserved for the divider. Host swatches are palette colours,

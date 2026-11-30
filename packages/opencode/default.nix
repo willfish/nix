@@ -24,7 +24,7 @@ let
       hash = "sha256-cqPIm6Lsf6gDDMc6zSw7kObSItq6dU+eVY+cBCbzcN0=";
     }
     // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") {
-      hash = "sha256-i5wVLbUhG+4u3OrhaN4HRUA3O190rgsqMN5Pu+X9OWA=";
+      hash = "sha256-NNhFAvqWBJczHxT7DjqGOV7QXOS3L8q0ZH4SXCn+Pe8=";
     }
   );
   upstream = pkgs.callPackage "${source}/nix/opencode.nix" (

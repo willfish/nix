@@ -9,11 +9,12 @@ Ask the human with OpenCode's built-in question tool, using 2 to 6 concrete opti
 Will runs OpenCode in the Herdr desktop app and prefers delegated agents as visible Herdr tabs that he can click between, not hidden OpenCode sessions. When `HC_TERMINAL_SOCKET` is set, delegate substantial or long-running work, such as a separate story, PR or independent review, to a new tab with `hc` (`~/.local/bin/herdr-core`):
 
 1. Write a self-contained brief to a file, for example `/tmp/opencode/<name>-brief.md`. Include scope, approvals and exclusions, and any handover state.
-2. Start the tab: `hc run --bg --name <name> --cwd <repo> --outlive-parent --label story=<KEY> opencode`.
+2. Start the tab: `hc run --bg --name <name> --cwd <repo> --label story=<KEY> opencode`. Omit `--outlive-parent` for normal delegated helpers so they belong to your lifetime; only pass `--outlive-parent` when a worker is explicitly meant to keep running after this session ends.
 3. Wait for its prompt with `hc wait <name> --timeout 60`, then submit `hc send <name> "Read <brief path> in full and carry it out."`.
 4. Confirm the turn started with `hc read <name>`. Monitor with `hc wait <name>` or `hc read <name>`; do not poll with sleep.
+5. Once you have collected and accepted the tab's result and need no further follow-up, close and remove the tab you created with `hc kill <name> && hc rm <name>`.
 
-Only send input to tabs you created. Do not close or interrupt Will's tabs. Before moving delegated work into a tab, stop any background subagent doing the same work and pass its handover in the brief. The `herdr` CLI and its `herdr --skill` instructions target a separate server that is normally not running here (`HERDR_ENV` is unset); do not bypass that check by exporting the variable, and use `hc` instead.
+Only send input to, kill, or remove tabs you created. Do not close or interrupt Will's tabs. Before moving delegated work into a tab, stop any background subagent doing the same work and pass its handover in the brief. The `herdr` CLI and its `herdr --skill` instructions target a separate server that is normally not running here (`HERDR_ENV` is unset); do not bypass that check by exporting the variable, and use `hc` instead.
 
 Use OpenCode's native subagent tool when `hc` is unavailable, or for short, bounded checks whose result returns straight into this conversation, such as parallel read-only reviews. Retain session IDs for follow-ups and use background mode for independent work. Pass completed output explicitly between dependent steps; there is no Pi chain parameter or `/team` pane scheduler. Do not spawn agents through any other shell route or delegate recursively. Shared role defaults preload their declared skills; configured permissions restrict read-only roles.
 

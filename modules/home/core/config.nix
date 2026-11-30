@@ -1,0 +1,32 @@
+{ config, lib, ... }:
+let
+  configDir = ../../../home/config;
+in
+{
+  home.file = {
+    ".aprc".source = "${configDir}/aprc";
+    ".bin/".source = "${configDir}/bin";
+    ".config/nvim/snippets".source = "${configDir}/nvim/snippets";
+    ".gemrc".source = "${configDir}/gemrc";
+    ".gitignore_global".source = "${configDir}/gitignore_global";
+    ".gitmessage".source = "${configDir}/gitmessage";
+    ".npmrc".source = "${configDir}/npmrc";
+    ".pryrc".source = "${configDir}/pryrc";
+  };
+
+  home.activation = {
+    configureYarn = lib.mkIf config.features.development (
+      lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        if [ -L "$HOME/.yarnrc" ]; then
+          rm "$HOME/.yarnrc"
+        fi
+        install -m 0644 ${configDir}/yarnrc "$HOME/.yarnrc"
+
+        if [ -L "$HOME/.yarnrc.yml" ]; then
+          rm "$HOME/.yarnrc.yml"
+        fi
+        install -m 0644 ${configDir}/yarnrc.yml "$HOME/.yarnrc.yml"
+      ''
+    );
+  };
+}

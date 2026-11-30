@@ -1015,7 +1015,7 @@ static void test_storage_inventory(void) {
 }
 static char *shell_code(const char *shell) {
   char *repo = repo_root();
-  char *path = g_build_filename(repo, "home/user/shells.nix", NULL);
+  char *path = g_build_filename(repo, "modules/home/core/shells.nix", NULL);
   size_t n = 0;
   char *source = read_file(path, &n);
   g_free(path);

@@ -16,7 +16,7 @@
 #include <time.h>
 #include <unistd.h>
 #ifndef SCRIPT
-#define SCRIPT "home/user/prompt-capture.sh"
+#define SCRIPT "programs/prompt-capture/prompt-capture.sh"
 #endif
 enum { M_UTF8, M_ECHO, M_PRIVATE, M_ANTHROPIC, M_REVERSE, M_SSE, M_WS, M_NONE = -1 };
 static int server_mode, release_r = -1;

@@ -36,7 +36,7 @@ configure_file(output: 'config.h', configuration: config)
 executable('prompt-capture-mitm', 'main.c',
   dependencies: dependency('python3-embed'), install: true)
 if get_option('fixtures')
-  script = join_paths(meson.current_source_dir(), '../../home/user/prompt-capture.sh')
+  script = join_paths(meson.current_source_dir(), 'prompt-capture.sh')
   executable('prompt-capture-checks', ['tests/check.c', 'tests/run.c'],
     c_args: ['-D_DEFAULT_SOURCE', '-DSCRIPT="' + script + '"'])
   executable('capture-ready', 'tests/ready.c', c_args: ['-D_DEFAULT_SOURCE'])

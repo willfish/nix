@@ -19,13 +19,12 @@ rec {
     # Boot artwork is embedded in the initrd: rebuild the system to change it.
     # null uses the host default; unlike palette, menu selections cannot win.
     bootPalette = null;
-    # Omarchy defaults: Liberation Sans/Serif for proportional text,
-    # JetBrainsMono Nerd Font for terminal, bar, and monospace.
-    # Size stays 12. Omarchy's terminal default is 9pt; its shell base is 12px.
-    font = "Liberation Sans";
-    serifFont = "Liberation Serif";
-    monoFont = "JetBrainsMono Nerd Font";
-    fontSize = 12;
+    inherit (import ../../../modules/shared/fonts.nix)
+      font
+      serifFont
+      monoFont
+      fontSize
+      ;
     rounding = 8;
     borderSize = 2;
     gapsIn = 5;

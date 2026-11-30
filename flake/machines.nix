@@ -24,35 +24,50 @@ let
     omarchySpotify = inputs.omarchy-spotify-source;
     omarchyWeather = inputs.omarchy-weather-source;
   };
-  publicHomeModules = [
-    { _module.args.omarchy-local-ai = inputs.omarchy-local-ai; }
-    { _module.args = { inherit upstreamSources; }; }
+  commonHomeModules = [
+    {
+      _module.args = {
+        inherit upstreamSources;
+        inherit (inputs) omarchy-local-ai;
+      };
+    }
     inputs.nix-index-database.homeModules.default
     sops-nix.homeManagerModules.sops
-    inputs.hex.homeManagerModules.hex
-    ../home
   ];
-  privateHomeModules = [
-    nix-config.homeModules.default
-    agent-bus.homeManagerModules.default
-    (
-      { lib, pkgs, ... }:
-      {
-        # The pinned private modules consume the package as a module argument.
-        _module.args.readSopsSecret = pkgs.local.read-sops-secret;
-        programs.pi-agent-bus.package = lib.mkDefault (
-          pkgs.applyPatches {
-            name = "pi-switchboard-herdr-app";
-            src = agent-bus.packages.${pkgs.stdenv.hostPlatform.system}.pi-extension;
-            patches = [ ../packages/pi/agent-bus-herdr-app.patch ];
-          }
-        );
-      }
-    )
-    ../home/private.nix
-    inputs.pilot-reviews.homeManagerModules.default
-    ../home/user/pilot-reviews.nix
+  # Standalone consumers cannot select imports using pkgs, which Home Manager
+  # resolves after collecting imports. Gate the Linux definitions instead.
+  linuxHomeModule =
+    path:
+    args@{ pkgs, ... }:
+    let
+      file = toString path;
+      module = lib.modules.unifyModuleSyntax file file (
+        lib.modules.applyModuleArgsIfFunction file (import path) args
+      );
+    in
+    module
+    // {
+      imports = map linuxHomeModule module.imports;
+      config = lib.mkIf pkgs.stdenv.isLinux module.config;
+    };
+  darwinPublicHomeModules = [
+    ../modules/home/core/public-darwin.nix
+    ../modules/home/core/public-install.nix
   ];
+  standalonePublicHomeModules =
+    commonHomeModules
+    ++ darwinPublicHomeModules
+    ++ [
+      (linuxHomeModule ../modules/home/desktop)
+      (linuxHomeModule ../modules/home/coding/antigravity-cli.nix)
+    ];
+  relayHomeDirectory = "/Users/william";
+  ownerHomes = {
+    andromeda = ../machines/andromeda/home.nix;
+    foundation = ../machines/foundation/home.nix;
+    terminus = ../machines/terminus/home.nix;
+    relay = ../machines/relay/home.nix;
+  };
   mkHome =
     {
       username,
@@ -63,27 +78,56 @@ let
       hostName ? null,
       modules ? [ ],
     }:
-    home-manager.lib.homeManagerConfiguration {
-      pkgs = mkPkgs system;
-      modules =
-        publicHomeModules
-        ++ lib.optionals privateEnabled privateHomeModules
-        ++ [
-          {
-            home = { inherit username homeDirectory; };
-            dotfiles = { inherit privateEnabled sourceDirectory; };
-          }
-        ]
-        ++ modules;
-      # A coincidental hostname must not select owner hardware or services.
-      extraSpecialArgs.hostName = if privateEnabled then hostName else null;
-    };
-  linuxHome =
+    let
+      hostKey = if hostName == null then "" else hostName;
+      isDarwin = lib.hasSuffix "-darwin" system;
+      isOwnerRelay = privateEnabled && hostName == "relay";
+      # The Relay system carries this exact user's home generation.
+      canonicalRelayHome =
+        system == darwin
+        && username == "william"
+        && homeDirectory == relayHomeDirectory
+        && sourceDirectory == "${relayHomeDirectory}/.dotfiles"
+        && modules == [ ];
+      composition =
+        if privateEnabled then
+          [ (ownerHomes.${hostKey} or ../modules/home/owner/portable.nix) ]
+        else if isDarwin then
+          darwinPublicHomeModules
+        else
+          [ ../machines/public-laptop/home.nix ];
+    in
+    if isOwnerRelay && !canonicalRelayHome then
+      throw "The private Relay home must match the paired nix-darwin generation. Use homeConfigurations.\"william@relay\" and deploy it with darwinConfigurations.relay."
+    else if privateEnabled && isDarwin && !isOwnerRelay then
+      throw "Private Darwin homes are supported only as part of the paired Relay configuration."
+    else
+      home-manager.lib.homeManagerConfiguration {
+        pkgs = mkPkgs system;
+        extraSpecialArgs =
+          lib.optionalAttrs privateEnabled { inherit inputs; }
+          // lib.optionalAttrs isOwnerRelay {
+            darwinConfig = inputs.self.darwinConfigurations.relay.config;
+          };
+        modules =
+          commonHomeModules
+          ++ composition
+          ++ [
+            {
+              home = { inherit username homeDirectory; };
+              dotfiles.sourceDirectory = sourceDirectory;
+            }
+          ]
+          ++ modules;
+      };
+  ownerHome =
     hostName:
-    home-manager.lib.homeManagerConfiguration {
-      pkgs = mkPkgs linux;
-      modules = publicHomeModules ++ privateHomeModules;
-      extraSpecialArgs = { inherit hostName; };
+    mkHome {
+      inherit hostName;
+      username = "william";
+      privateEnabled = true;
+      system = if hostName == "relay" then darwin else linux;
+      homeDirectory = if hostName == "relay" then relayHomeDirectory else "/home/william";
     };
   linuxModules = [
     sops-nix.nixosModules.sops
@@ -99,19 +143,26 @@ in
 {
   flake = {
     lib = { inherit mkHome; };
-    homeModules.default = {
-      imports = publicHomeModules;
-      dotfiles.privateEnabled = lib.mkDefault false;
-    };
+    homeModules.default =
+      { pkgs, ... }:
+      {
+        imports = standalonePublicHomeModules;
+        home = {
+          username = lib.mkDefault "william";
+          homeDirectory = lib.mkDefault (
+            if pkgs.stdenv.isDarwin then relayHomeDirectory else "/home/william"
+          );
+        };
+      };
 
     nixosConfigurations = {
       andromeda = lib.nixosSystem {
         system = linux;
-        modules = linuxModules ++ [ ../system/andromeda/configuration.nix ];
+        modules = linuxModules ++ [ ../machines/andromeda/system.nix ];
       };
       foundation = lib.nixosSystem {
         system = linux;
-        modules = linuxModules ++ [ ../system/foundation/configuration.nix ];
+        modules = linuxModules ++ [ ../machines/foundation/system.nix ];
         specialArgs = { inherit (inputs) nixos-hardware; };
       };
       terminus = lib.nixosSystem {
@@ -119,7 +170,7 @@ in
         specialArgs.immichPkgs = inputs.nixpkgs-unstable.legacyPackages.${linux};
         modules = linuxModules ++ [
           agent-bus.nixosModules.default
-          ../system/terminus/configuration.nix
+          ../machines/terminus/system.nix
         ];
       };
     };
@@ -133,23 +184,15 @@ in
         { nixpkgs.pkgs = mkPkgs darwin; }
         sops-nix.darwinModules.sops
         nix-config.darwinModules.default
-        ../system/darwin/relay.nix
+        ../machines/relay/system.nix
       ];
     };
 
     homeConfigurations = {
-      "william@andromeda" = linuxHome "andromeda";
-      "william@foundation" = linuxHome "foundation";
-      "william@terminus" = linuxHome "terminus";
-      "william@relay" = home-manager.lib.homeManagerConfiguration {
-        pkgs = mkPkgs darwin;
-        modules = publicHomeModules ++ privateHomeModules ++ [ { dotfiles.role = "automation"; } ];
-        extraSpecialArgs = {
-          hostName = "relay";
-          # The pinned private module takes its SOPS package from this system.
-          darwinConfig = inputs.self.darwinConfigurations.relay.config;
-        };
-      };
+      "william@andromeda" = ownerHome "andromeda";
+      "william@foundation" = ownerHome "foundation";
+      "william@terminus" = ownerHome "terminus";
+      "william@relay" = ownerHome "relay";
       # Reference home; the public installer supplies the actual identity.
       laptop = mkHome {
         username = "laptop";

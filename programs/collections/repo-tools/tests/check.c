@@ -1142,7 +1142,7 @@ static ImportResult import_check(const char *page, int status, const char *unava
   bool ok = true;
   for (int old = 0; old < rounds && ok; old++) {
     char *root = temp_dir("community-import-");
-    char *themes = g_build_filename(root, "home/user/themes", NULL);
+    char *themes = g_build_filename(root, "modules/home/desktop/themes", NULL);
     char *scripts = g_build_filename(root, "scripts", NULL);
     g_mkdir_with_parents(themes, 0700);
     g_mkdir_with_parents(scripts, 0700);
@@ -1258,7 +1258,7 @@ static void test_import_valid(void) {
   g_free(blue);
 }
 static void verify_nobreak(const char *root) {
-  char *path = g_build_filename(root, "home/user/themes/community.json", NULL);
+  char *path = g_build_filename(root, "modules/home/desktop/themes/community.json", NULL);
   yyjson_doc *doc = NULL;
   size_t n = 0;
   char *text = read_file(path, &n);
@@ -1289,7 +1289,7 @@ static void test_import_tokens(void) {
   yyjson_doc_free(r.catalogue);
 }
 static void verify_last(const char *root) {
-  char *path = g_build_filename(root, "home/user/themes/community.json", NULL);
+  char *path = g_build_filename(root, "modules/home/desktop/themes/community.json", NULL);
   size_t n = 0;
   char *text = read_file(path, &n);
   yyjson_doc *doc = text ? yyjson_read(text, n, 0) : NULL;
@@ -1316,7 +1316,7 @@ static void test_import_last(void) {
   yyjson_doc_free(r.catalogue);
 }
 static void verify_only_blue(const char *root) {
-  char *path = g_build_filename(root, "home/user/themes/community.json", NULL);
+  char *path = g_build_filename(root, "modules/home/desktop/themes/community.json", NULL);
   size_t n = 0;
   char *text = read_file(path, &n);
   yyjson_doc *doc = text ? yyjson_read(text, n, 0) : NULL;
@@ -1399,7 +1399,7 @@ static void test_import_invalid(void) {
   g_free(one);
 }
 static void verify_label(const char *root) {
-  char *path = g_build_filename(root, "home/user/themes/community.json", NULL);
+  char *path = g_build_filename(root, "modules/home/desktop/themes/community.json", NULL);
   size_t n = 0;
   char *text = read_file(path, &n);
   yyjson_doc *doc = text ? yyjson_read(text, n, 0) : NULL;
@@ -1494,7 +1494,7 @@ static void test_import_page(void) {
   char *root = repo_root();
   CHECK(root);
   char *unavail_path =
-      g_build_filename(root, "home/user/themes/community-unavailable.json", NULL);
+      g_build_filename(root, "modules/home/desktop/themes/community-unavailable.json", NULL);
   size_t un = 0, pn = 0;
   char *unavailable = read_file(unavail_path, &un);
   char *page = read_file(page_path, &pn);

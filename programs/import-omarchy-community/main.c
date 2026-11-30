@@ -263,9 +263,9 @@ static int import(const char *root, const char *page, const char *source) {
     goto done;
   char *flake = g_build_filename(root, "flake.nix", NULL),
        *unavailable_path = g_build_filename(
-           root, "home/user/themes/community-unavailable.json", NULL),
+           root, "modules/home/desktop/themes/community-unavailable.json", NULL),
        *target =
-           g_build_filename(root, "home/user/themes/community.json", NULL);
+           g_build_filename(root, "modules/home/desktop/themes/community.json", NULL);
   GString *text = read_text(flake);
   yyjson_doc *unavailable = load_json(unavailable_path);
   g_free(unavailable_path);
