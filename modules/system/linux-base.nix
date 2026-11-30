@@ -55,6 +55,7 @@ in
   '';
 
   boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.efi.canTouchEfiVariables = true;
   networking.networkmanager.enable = true;
   networking.firewall.trustedInterfaces = [ "lo" ];
@@ -117,7 +118,27 @@ in
   # graphical-desktop turns speechd on with X. Nothing on these hosts uses it.
   services.speechd.enable = false;
 
+  services.journald.extraConfig = ''
+    SystemMaxUse=500M
+    MaxRetentionSec=14day
+  '';
+
   documentation.nixos.enable = false;
+
+  programs.nh = {
+    enable = true;
+    # nh 4.4.2 can otherwise remove the selected generation after a rollback.
+    package = pkgs.nh.override {
+      nh-unwrapped = pkgs.nh-unwrapped.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ../../packages/nh/keep-current-generation.patch ];
+      });
+    };
+    clean = {
+      enable = true;
+      dates = "weekly";
+      extraArgs = "--keep-since 7d --keep 3";
+    };
+  };
 
   nix = {
     settings = {
@@ -146,13 +167,9 @@ in
         "flakes"
       ];
       auto-optimise-store = true;
+      min-free = 10 * 1024 * 1024 * 1024;
+      max-free = 30 * 1024 * 1024 * 1024;
       post-build-hook = "${postBuildHook}";
-    };
-
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 7d";
     };
   };
 }

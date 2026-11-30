@@ -4,7 +4,6 @@
     ../../modules/home/core
     ../../modules/home/coding/minimal.nix
     ../../modules/home/personal/email.nix
-    ../../modules/home/personal/documents.nix
     ../../modules/home/personal/hermes.nix
     ../../modules/home/ai/inkling-mlx.nix
     ../../modules/home/ai/strata-rollback.nix

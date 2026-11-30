@@ -1,0 +1,84 @@
+--- a/crates/nh-clean/src/clean.rs
++++ b/crates/nh-clean/src/clean.rs
+@@ -510,8 +510,17 @@
+   profile: &Path,
+   keep: u32,
+   keep_since: humantime::Duration,
+ ) -> Result<GenerationsTagged> {
++  let current = match profile.read_link() {
++    Ok(target) => Some(profile.with_file_name(target)),
++    Err(err)
++      if matches!(
++        err.kind(),
++        std::io::ErrorKind::NotFound | std::io::ErrorKind::InvalidInput
++      ) => None,
++    Err(err) => return Err(err).wrap_err("Reading current profile symlink"),
++  };
+   let name = profile
+     .file_name()
+     .context("Checking profile's name")?
+     .to_str()
+@@ -543,4 +552,5 @@
+       if let Some(number) = caps.get(2) {
++        let to_be_removed = current.as_ref() != Some(&path);
+         let last_modified = path
+           .symlink_metadata()
+           .context("Checking symlink metadata")?
+@@ -557,5 +567,5 @@
+             path,
+           },
+-          true,
++          to_be_removed,
+         );
+       }
+@@ -640,4 +650,50 @@
+   #[test]
++  fn keeps_old_selected_generation_alongside_age_and_count_retention() {
++    let dir = tempfile::tempdir().expect("tempdir");
++    let profile = dir.path().join("profile");
++    let store_target = dir.path().join("synthetic-store-path");
++    std::fs::write(&store_target, b"").expect("synthetic store path");
++
++    // 1 is the rolled-back selection, 2 can expire, 3 is recent, and
++    // 4–6 are protected by count despite their age.
++    for number in 1..=6 {
++      let generation = dir.path().join(format!("profile-{number}-link"));
++      std::os::unix::fs::symlink(&store_target, &generation)
++        .expect("generation symlink");
++      if number != 3 {
++        assert!(
++          std::process::Command::new("touch")
++            .args(["-h", "-t", "200001010000"])
++            .arg(generation)
++            .status()
++            .expect("touch generation symlink")
++            .success()
++        );
++      }
++    }
++
++    for selected in [
++      PathBuf::from("profile-1-link"),
++      dir.path().join("profile-1-link"),
++    ] {
++      std::os::unix::fs::symlink(selected, &profile).expect("profile symlink");
++      let generations = cleanable_generations(
++        &profile,
++        3,
++        "7d".parse().expect("keep-since duration"),
++      )
++      .expect("generation retention");
++      assert_eq!(generations.len(), 6);
++      let expired: Vec<_> = generations
++        .iter()
++        .filter_map(|(generation, remove)| remove.then_some(generation.number))
++        .collect();
++      assert_eq!(expired, [2]);
++      std::fs::remove_file(&profile).expect("remove synthetic profile symlink");
++    }
++  }
++
++  #[test]
+   fn store_direct_child_accepts_top_level_entry() {
+     assert!(is_nix_store_direct_child(Path::new(
+       "/nix/store/abc123zzz-foo-1.0"

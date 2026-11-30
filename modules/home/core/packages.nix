@@ -69,12 +69,14 @@ in
     ++ lib.optionals stdenv.isLinux [
       local.memscope
       netcat-openbsd # Darwin supplies /usr/bin/nc; its Nix package is broken.
-      bandwhich # Terminal bandwidth utilization tool
-      iftop # Real-time network bandwidth monitoring tool
       inxi # System information script
       isd # Interactive systemd journal browser
       nload # Network traffic and bandwidth monitor
       strace # System call tracer for debugging
+    ]
+    ++ lib.optionals (stdenv.isLinux && features.networkCapture) [
+      bandwhich # Terminal bandwidth utilization tool
+      iftop # Real-time network bandwidth monitoring tool
       tshark # Network protocol analyzer (terminal version of Wireshark)
     ];
 }

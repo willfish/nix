@@ -126,28 +126,26 @@ status *ARGS:
 
 # Evaluate every system and home, including the public reference home.
 check-configurations:
-    direnv exec . bash scripts/check-configurations --eval
+    nix run .#check-configurations -- --eval
 
 # Evaluate the fleet and build every configuration for this machine's platform.
 build-configurations:
-    direnv exec . bash scripts/check-configurations --build
+    nix run .#check-configurations -- --build
+
+# Build the current checkout's Darwin configurations natively on Relay.
+[positional-arguments]
+check-relay *ARGS:
+    #!/usr/bin/env bash
+    exec nix run .#check-relay -- "$@"
 
 # Update named inputs, or all inputs when omitted, then validate native outputs.
 [positional-arguments]
 update *INPUTS:
     #!/usr/bin/env bash
-    set -euo pipefail
-    if (( $# )); then
-      direnv exec . nix flake update "$@"
-    else
-      direnv exec . nix flake update
-      direnv exec . nix run .#mcp-update -- .
-    fi
-    just refresh-dependency-hashes
-    direnv exec . nix run .#upstream-status -- .
-    just build-configurations
-    echo "Native builds passed. Build the other platform before fleet deployment, then activate explicitly."
+    exec nix run .#update -- "$@"
 
-# Refresh known dependency caches for the current lock without updating inputs.
-refresh-dependency-hashes:
-    direnv exec . bash scripts/refresh-dependency-hashes.sh
+# Refresh caches for the named inputs, or all caches when omitted.
+[positional-arguments]
+refresh-dependency-hashes *INPUTS:
+    #!/usr/bin/env bash
+    exec nix run .#refresh-dependency-hashes -- "$@"

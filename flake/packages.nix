@@ -85,14 +85,79 @@
         "tor-mcp"
         "ttfx"
       ];
+      maintenancePackages = {
+        check-configurations = pkgs.writeShellApplication {
+          name = "check-configurations";
+          meta.description = "Evaluate fleet configurations and optionally build native targets";
+          runtimeInputs = [
+            pkgs.jq
+            pkgs.nix
+          ];
+          text = scriptBody ../scripts/check-configurations;
+        };
+        check-relay = pkgs.writeShellApplication {
+          name = "check-relay";
+          meta.description = "Build Darwin configurations from this checkout on Relay";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.gnutar
+            pkgs.jq
+            pkgs.nix
+            pkgs.openssh
+          ];
+          text = scriptBody ../scripts/check-relay;
+        };
+        refresh-dependency-hashes = pkgs.writeShellApplication {
+          name = "refresh-dependency-hashes";
+          meta.description = "Refresh dependency cache hashes for the current flake lock";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.gawk
+            pkgs.nix
+          ];
+          text = scriptBody ../scripts/refresh-dependency-hashes.sh;
+        };
+        update = pkgs.writeShellApplication {
+          name = "update";
+          meta.description = "Update flake inputs, refresh dependency hashes, and validate configurations";
+          runtimeInputs = [
+            pkgs.nix
+            pkgs.local.upstream-status
+            maintenancePackages.check-configurations
+            maintenancePackages.refresh-dependency-hashes
+          ];
+          text = ''
+            nix flake update -- "$@"
+            if (( $# == 0 )); then
+              nix run .#mcp-update -- .
+            fi
+            refresh-dependency-hashes "$@"
+            nix flake check
+            upstream-status .
+            check-configurations --build
+            echo "Native builds passed. Build the other platform before fleet deployment, then activate explicitly."
+          '';
+        };
+      };
+      scriptBody =
+        path:
+        lib.removePrefix "set -euo pipefail\n" (
+          lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile path)
+        );
     in
     {
       packages =
         lib.getAttrs (
           sharedPackages ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux linuxPackages
         ) pkgs.local
+        // maintenancePackages
         //
           lib.mapAttrs' (name: package: lib.nameValuePair "theme-${name}" package)
             (import ../modules/home/desktop/themes/omarchy.nix { inherit lib pkgs; }).packages;
+      apps = lib.mapAttrs (name: package: {
+        type = "app";
+        program = "${package}/bin/${name}";
+        meta = { inherit (package.meta) description; };
+      }) maintenancePackages;
     };
 }

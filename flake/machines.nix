@@ -124,6 +124,12 @@ let
       };
     }
   ];
+  targetsFor =
+    output: target: configs:
+    lib.mapAttrsToList (name: configuration: {
+      system = configuration.pkgs.stdenv.hostPlatform.system;
+      attr = "${output}.${lib.strings.escapeNixIdentifier name}.${target}";
+    }) configs;
 in
 {
   flake = {
@@ -131,24 +137,10 @@ in
       inherit mkHome hosts;
       # Exact derivation targets for evaluation everywhere and native builds.
       configurationTargets =
-        lib.mapAttrsToList (name: host: {
-          inherit (host) system;
-          attr = "homeConfigurations.\"william@${name}\".activationPackage";
-        }) hosts
-        ++ lib.mapAttrsToList (name: host: {
-          inherit (host) system;
-          attr = "nixosConfigurations.${name}.config.system.build.toplevel";
-        }) (lib.filterAttrs (_: host: host.system == linux) hosts)
-        ++ [
-          {
-            system = darwin;
-            attr = "darwinConfigurations.relay.system";
-          }
-          {
-            system = linux;
-            attr = "homeConfigurations.laptop.activationPackage";
-          }
-        ];
+        with inputs.self;
+        targetsFor "homeConfigurations" "activationPackage" homeConfigurations
+        ++ targetsFor "nixosConfigurations" "config.system.build.toplevel" nixosConfigurations
+        ++ targetsFor "darwinConfigurations" "system" darwinConfigurations;
     };
 
     nixosConfigurations = {

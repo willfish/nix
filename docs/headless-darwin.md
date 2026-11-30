@@ -5,6 +5,23 @@ expect. Deploy them as a pair: a standalone home update fails the
 matching-generation check. See the [system](../machines/relay/system.nix) and
 [home](../machines/relay/home.nix) entry points for service configuration.
 
+## Validate from Linux
+
+From the dotfiles checkout, run:
+
+```bash
+direnv exec . nix run .#check-relay
+```
+
+The command transfers Nix's current source snapshot over SSH to
+`william@relay.fritz.box`, runs the native flake check, evaluates the fleet and
+builds the Darwin configurations. Tracked edits are included; add new files to
+Git before validating them. An optional SSH target overrides the default.
+Relay needs its existing SSH access to the pinned private inputs.
+
+The temporary source directory is removed afterwards. Validation does not
+update Relay's checkout, switch its profiles or activate services.
+
 ## Deploy the pair
 
 Connect over native LAN SSH with `ssh william@relay.fritz.box`. Keep a second
@@ -67,3 +84,18 @@ disconnecting.
 If this was the first nix-darwin deployment, use the saved native job definitions
 and prior home for recovery. Stop replacement jobs before restoring unmanaged
 Hermes or Tailscale jobs so two instances never compete.
+
+## Storage maintenance
+
+Determinate owns the Nix daemon and its maintenance configuration. Check its
+effective policy before introducing a separate GC job. NixOS's weekly
+`nh-clean` settings do not apply to Relay.
+
+Inspect old home generations and `/var/db/dotfiles/rollouts/` together with the
+paired system generation before pruning. Keep the records and store paths
+needed for the selected rollback target. The Strata checkout and model data
+remain explicit rollback assets until Inkling's rollback requirement is retired.
+
+Relay omits the document-tool module. Use an ephemeral TeX/Pandoc environment
+for occasional document builds; coding agents, Docker and AI rollback helpers
+remain part of its home.

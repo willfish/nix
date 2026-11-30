@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -gt 1 || ${1:-} == -* ]]; then
+  echo 'usage: check-relay [USER@SSH_HOST]' >&2
+  exit 64
+fi
+target=${1:-william@relay.fritz.box}
+ssh_options=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+
+# Nix's source snapshot includes tracked edits but excludes .git and untracked files.
+source=$(nix flake metadata --no-update-lock-file --json . | jq -er .path)
+remote=$(ssh "${ssh_options[@]}" "$target" \
+  'test "$(uname -s)" = Darwin && mktemp -d /tmp/opencode-flake-check.XXXXXXXX')
+[[ $remote =~ ^/tmp/opencode-flake-check\.[[:alnum:]]+$ ]] || {
+  echo 'Unexpected remote temporary directory.' >&2
+  exit 1
+}
+cleanup() {
+  # shellcheck disable=SC2029 # Expand the validated temporary path locally.
+  ssh "${ssh_options[@]}" "$target" "rm -rf -- '$remote'" || {
+    printf 'Remove the validation snapshot manually on %s: %s\n' "$target" "$remote" >&2
+    exit 1
+  }
+}
+trap cleanup EXIT
+
+# Store snapshots are read-only; make extracted directories removable by their owner.
+# shellcheck disable=SC2029 # The temporary path is validated above.
+tar --mode=u+w -C "$source" -cf - . | ssh "${ssh_options[@]}" "$target" "tar -xf - -C '$remote'"
+# Use the installed Determinate Nix binary even when the SSH shell has no Nix PATH.
+# Build from this snapshot without changing Relay's checkout, profiles or services.
+# shellcheck disable=SC2029 # Pass the validated path as the remote script's argument.
+ssh "${ssh_options[@]}" "$target" "/bin/bash -s -- '$remote'" <<'REMOTE'
+  set -eu
+  export PATH=/nix/var/nix/profiles/default/bin:/usr/bin:/bin:/usr/sbin:/sbin
+  cd "$1"
+  nix flake check --no-update-lock-file "path:$1"
+  nix run --no-update-lock-file "path:$1#check-configurations" -- --build
+REMOTE

@@ -62,12 +62,12 @@ journalctl -u zfs-scrub.service --since "90 days ago" --no-pager
 ## Update inputs and dependency hashes
 
 From a managed host, run `just update` for a full update. It refreshes
-`flake.lock`, MCP releases and known dependency hashes, evaluates every system
-and home, then builds all configurations for the native platform without
+`flake.lock`, MCP releases and known dependency hashes, runs `nix flake check`,
+evaluates every system and home, and builds the native configurations without
 activation. Run `just build-configurations` on the other platform before
 fleet-wide deployment. Use `just status` to check upstream drift without updating.
 
-To bump one flake input, refresh dependency hashes, and validate:
+To bump one flake input, refresh the caches it affects, and validate:
 
 ```bash
 just update opencode-source
@@ -84,3 +84,43 @@ patches or other hash mismatches, then build and activate the affected outputs.
 ## Before a major Immich upgrade on Terminus
 
 Record the current NixOS generation, take a PostgreSQL logical backup and preserve the matching media. Restore the backup to a separate database and verify the extensions required by the new Immich version before switching. Rolling back NixOS does not undo a database migration. After switching, check login, retrieve an existing photo and test a disposable upload before resuming imports.
+
+## Storage retention
+
+After a NixOS system switch, all three Linux hosts use these limits:
+
+- Weekly root `nh clean all --keep-since 7d --keep 3` retains at least three
+  generations per profile and those from the last seven days. The scheduled
+  nh package also preserves each profile's selected generation, including an
+  older rollback, through a local fix for nh 4.4.2. The pinned nh
+  scans standard XDG user profiles for UIDs 1000–1099, including William's
+  UID 1000 on these hosts.
+- Nix starts automatic store GC below 10 GiB free and aims for 30 GiB.
+  Referenced store paths remain protected; these thresholds cannot guarantee
+  free space when live closures occupy the disk.
+- systemd-boot retains five configurations. Persistent journals have a
+  500 MiB budget and 14-day maximum retention.
+- Workstations run weekly Docker pruning with an age filter of seven days.
+  Tagged images, including Local AI, and volumes are retained. Eligible stopped
+  containers, unused networks, dangling images and build cache can be removed.
+- Terminus expires binary-cache GC roots after seven days, daily and before
+  weekly Nix cleanup. Btrfs compression applies to new writes on `/`, `/home`
+  and `/nix`; it does not retroactively compress existing store files.
+
+Home Manager activation alone does not enable these system policies.
+Terminus's home disables the `features.networkCapture` package group; other
+hosts retain the existing tools.
+
+### Inspect before removing old roots or data
+
+Use `scripts/nix-storage-costs` to compare active closures. Profile generations
+share store paths, so adding their closure sizes overstates reclaimable space.
+Inspect `nix-store --gc --print-roots`, `git worktree list`, `docker system df`,
+and candidate directory sizes before deciding what to remove.
+
+An old `.direnv` directory, worktree backup, model directory, or media-import
+directory is not sufficient evidence that its contents are unused. Confirm
+worktree registration, active jobs and rollback needs before deleting an exact
+candidate. Keep Docker volumes and model data separate from routine cache
+cleanup. Btrfs defragmentation and ZFS dataset changes require a separate
+maintenance decision, including the impact on snapshots and free space.

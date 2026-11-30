@@ -77,6 +77,16 @@
   virtualisation.docker = {
     enable = true;
     package = pkgs.docker_29;
+    autoPrune = {
+      enable = true;
+      dates = "weekly";
+      # Keep tagged images (including Local AI) and leave all volumes alone.
+      flags = [
+        "--filter"
+        "until=168h"
+      ];
+      allVolumes.enable = false;
+    };
   };
 
   # acpid aborts after netlink ENOBUFS during input hotplug storms.

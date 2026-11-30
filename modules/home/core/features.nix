@@ -25,20 +25,28 @@
       description = "Default palette before any saved selection.";
     };
 
-    features = lib.genAttrs [
-      "accounting"
-      "desktop"
-      "development"
-      "documents"
-      "email"
-      "headlessBrowser"
-      "hermes"
-      "knowledgeBase"
-      "nas"
-      "personal"
-      "telegram"
-      "visibleBrowser"
-      "work"
-    ] (feature: lib.mkEnableOption "shared integration for ${feature}");
+    features =
+      lib.genAttrs [
+        "accounting"
+        "desktop"
+        "development"
+        "documents"
+        "email"
+        "headlessBrowser"
+        "hermes"
+        "knowledgeBase"
+        "nas"
+        "personal"
+        "telegram"
+        "visibleBrowser"
+        "work"
+      ] (feature: lib.mkEnableOption "shared integration for ${feature}")
+      // {
+        networkCapture = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Install interactive network capture and traffic inspection tools on Linux.";
+        };
+      };
   };
 }

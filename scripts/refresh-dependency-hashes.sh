@@ -1,6 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+opencode=false
+pi_mcp_adapter=false
+if (($# == 0)); then
+  opencode=true
+  pi_mcp_adapter=true
+fi
+for input in "$@"; do
+  case $input in
+  nixpkgs)
+    opencode=true
+    pi_mcp_adapter=true
+    ;;
+  opencode-source | nixpkgs-unstable)
+    opencode=true
+    ;;
+  pi-mcp-adapter-source)
+    pi_mcp_adapter=true
+    ;;
+  esac
+done
+
+if ! "$opencode" && ! "$pi_mcp_adapter"; then
+  exit 0
+fi
+
 work=$(mktemp -d "${TMPDIR:-/tmp}/dependency-hashes.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
@@ -42,8 +67,12 @@ refresh_hash() {
   printf 'Refreshed %s: %s\n' "$attr" "$new"
 }
 
-system=$(nix eval --impure --raw --expr builtins.currentSystem)
-if [[ $system == x86_64-linux ]]; then
-  refresh_hash .#opencode.nodeModules packages/opencode/default.nix hash
+if "$opencode"; then
+  system=$(nix eval --impure --raw --expr builtins.currentSystem)
+  if [[ $system == x86_64-linux ]]; then
+    refresh_hash .#opencode.nodeModules packages/opencode/default.nix hash
+  fi
 fi
-refresh_hash .#pi-mcp-adapter.npmDeps packages/mcp/pi-mcp-adapter.nix npmDepsHash
+if "$pi_mcp_adapter"; then
+  refresh_hash .#pi-mcp-adapter.npmDeps packages/mcp/pi-mcp-adapter.nix npmDepsHash
+fi

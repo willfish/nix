@@ -60,6 +60,10 @@ in
   boot.kernelPackages = pkgs.linuxPackages;
   boot.supportedFilesystems = [ "zfs" ];
 
+  fileSystems."/".options = [ "compress=zstd" ];
+  fileSystems."/home".options = [ "compress=zstd" ];
+  fileSystems."/nix".options = [ "compress=zstd" ];
+
   services.pi-agent-bus = {
     enable = true;
     listenAddress = "0.0.0.0";
@@ -99,14 +103,17 @@ in
     ''command="${cachePushRestrict}",no-pty,no-agent-forwarding,no-port-forwarding,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDgacCbWe6IiJBlMnORsFeFwVGSiuUB5B0qyRhVvIRKF cache-push''
   ];
 
-  # cache-push roots pushed closures under gcroots/cache; expire those links
-  # ahead of the weekly 7-day store GC so the cache cannot grow unbounded.
+  # Run expiry before store GC even when both persistent timers catch up at boot.
+  systemd.services.nh-clean = {
+    requires = [ "cache-gcroot-prune.service" ];
+    after = [ "cache-gcroot-prune.service" ];
+  };
   systemd.services.cache-gcroot-prune = {
     description = "Expire binary-cache GC roots";
     serviceConfig.Type = "oneshot";
     script = ''
       if [ -d /nix/var/nix/gcroots/cache ]; then
-        ${pkgs.findutils}/bin/find /nix/var/nix/gcroots/cache -mindepth 1 -type l -mtime +14 -delete
+        ${pkgs.findutils}/bin/find /nix/var/nix/gcroots/cache -mindepth 1 -type l ! -newermt '168 hours ago' -delete
       fi
     '';
   };
