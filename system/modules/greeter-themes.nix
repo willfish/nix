@@ -1,5 +1,5 @@
-# Immutable Omarchy SDDM and Plymouth packages from the pin used by
-# home/user/themes/omarchy.nix. The caller selects the boot palette. Built
+# Immutable Omarchy SDDM and Plymouth packages from the greeter pin.
+# The caller selects the boot palette. Built
 # packages contain only store paths; they do not read home or user files.
 # The builder depends on bash, coreutils, gnused and ImageMagick, not stdenv,
 # so a nixpkgs bump rebuilds a theme only when one of those outputs changes.
@@ -8,7 +8,7 @@
   pkgs,
 }:
 let
-  source = import ../../home/user/themes/omarchy-source.nix;
+  source = (import ../../home/user/themes/inputs.nix).omarchy-greeter.outPath;
   catalogue = import ../../home/user/themes/palettes.nix;
   configuredAppearance = (import ../../home/config/hyprland/settings.nix).appearance;
   sddmSource = "${source}/default/sddm/omarchy";

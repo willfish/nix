@@ -1172,6 +1172,23 @@
         "type": "github"
       }
     },
+    "omarchy-greeter": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795644557,
+        "narHash": "sha256-AmuL/uLcwBBSFeusy2Ywonb1Cz/tYbN6AZ/XonvUBuc=",
+        "owner": "basecamp",
+        "repo": "omarchy",
+        "rev": "f989b43e91ab16ce3675bd1ec5535e093e907ce0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "basecamp",
+        "repo": "omarchy",
+        "rev": "f989b43e91ab16ce3675bd1ec5535e093e907ce0",
+        "type": "github"
+      }
+    },
     "omarchy-local-ai": {
       "flake": false,
       "locked": {
@@ -1474,6 +1491,7 @@
         "omarchy-backgrounds": "omarchy-backgrounds",
         "omarchy-calendar-source": "omarchy-calendar-source",
         "omarchy-emojis-source": "omarchy-emojis-source",
+        "omarchy-greeter": "omarchy-greeter",
         "omarchy-local-ai": "omarchy-local-ai",
         "omarchy-spotify-source": "omarchy-spotify-source",
         "omarchy-weather-source": "omarchy-weather-source",

@@ -126,6 +126,11 @@
       url = "github:basecamp/omarchy";
       flake = false;
     };
+    # Keep the SDDM and Plymouth assets from before Omarchy switched to greetd.
+    omarchy-greeter = {
+      url = "github:basecamp/omarchy/f989b43e91ab16ce3675bd1ec5535e093e907ce0";
+      flake = false;
+    };
     omarchy-backgrounds = {
       url = "github:omacom/omarchy-themes-backgrounds";
       flake = false;

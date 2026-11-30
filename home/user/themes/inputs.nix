@@ -5,7 +5,10 @@ let
   rootInputs = lock.nodes.${lock.root}.inputs;
   names = builtins.filter (
     name:
-    name == "omarchy" || name == "omarchy-backgrounds" || builtins.match "omarchy-theme-.+" name != null
+    name == "omarchy"
+    || name == "omarchy-backgrounds"
+    || name == "omarchy-greeter"
+    || builtins.match "omarchy-theme-.+" name != null
   ) (builtins.attrNames rootInputs);
   resolve =
     name:
