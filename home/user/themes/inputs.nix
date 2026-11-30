@@ -4,7 +4,8 @@ let
   lock = builtins.fromJSON (builtins.readFile ../../../flake.lock);
   rootInputs = lock.nodes.${lock.root}.inputs;
   names = builtins.filter (
-    name: name == "omarchy" || builtins.match "omarchy-theme-.+" name != null
+    name:
+    name == "omarchy" || name == "omarchy-backgrounds" || builtins.match "omarchy-theme-.+" name != null
   ) (builtins.attrNames rootInputs);
   resolve =
     name:

@@ -14,7 +14,7 @@ let
   telegramTheme = import ./telegram.nix { inherit lib pkgs; };
   hyprland = import ./hyprland.nix { inherit lib; };
   gtk = import ./gtk.nix { inherit lib pkgs; };
-  omarchy = import ./omarchy.nix { inherit lib; };
+  omarchy = import ./omarchy.nix { inherit lib pkgs; };
   # Rendered theme text is content-addressed. A nixpkgs bump must not rebuild it.
   textFile = name: text: builtins.toFile name text;
   tomlString =

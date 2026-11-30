@@ -1124,6 +1124,22 @@
         "type": "github"
       }
     },
+    "omarchy-backgrounds": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795879695,
+        "narHash": "sha256-fq4rlIb482WkBMoFYE2lqZHxUUyM/urqSPR5PLucFmA=",
+        "owner": "omacom",
+        "repo": "omarchy-themes-backgrounds",
+        "rev": "c07e4710e0645acd7959ad1fea6308017d46842e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "omacom",
+        "repo": "omarchy-themes-backgrounds",
+        "type": "github"
+      }
+    },
     "omarchy-calendar-source": {
       "flake": false,
       "locked": {
@@ -1455,6 +1471,7 @@
         "nixpkgs-unstable": "nixpkgs-unstable",
         "omapager-source": "omapager-source",
         "omarchy": "omarchy",
+        "omarchy-backgrounds": "omarchy-backgrounds",
         "omarchy-calendar-source": "omarchy-calendar-source",
         "omarchy-emojis-source": "omarchy-emojis-source",
         "omarchy-local-ai": "omarchy-local-ai",

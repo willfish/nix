@@ -12,11 +12,14 @@ let
     value = import ./import-theme.nix {
       inherit name;
       source = "${source}/themes/${name}";
+      backgroundDir = "${inputs.omarchy-backgrounds.outPath}/${name}";
       licenseSource = source;
     };
   }) names;
   communityNames = (builtins.fromJSON (builtins.readFile ./community.json)).themes;
-  communityInputs = builtins.filter (name: name != "omarchy") (builtins.attrNames inputs);
+  communityInputs = builtins.filter (name: builtins.match "omarchy-theme-.+" name != null) (
+    builtins.attrNames inputs
+  );
   community = map (
     input:
     let

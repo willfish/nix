@@ -65,7 +65,7 @@
       };
       allAudioDevices = hostName == "andromeda";
       audioControls = import ../../programs/audio-controls { inherit pkgs; };
-      omarchy = import ./themes/omarchy.nix { inherit lib; };
+      omarchy = import ./themes/omarchy.nix { inherit lib pkgs; };
       ttfx = pkgs.callPackage ./ttfx.nix {
         source = upstreamSources.ttfx;
       };

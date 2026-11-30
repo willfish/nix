@@ -1,9 +1,9 @@
 # Desktop appearance
 
-The theme menu discovers built-in themes from the `omarchy` flake input and
-community themes from data-only inputs named `omarchy-theme-*`. Each theme
-tree is a content-addressed fetch of its locked git commit, not a nixpkgs
-build. Colour roles feed the shared application renderers; upstream installation
+The theme menu discovers built-in palettes from the `omarchy` flake input.
+Their wallpapers come from one shared `omarchy-backgrounds` input. Optional
+community themes supply both from their own `omarchy-theme-*` inputs.
+Colour roles feed the shared application renderers; upstream installation
 scripts, application configurations and keybindings are not executed or installed.
 
 Host defaults live in `home/user/themes/host-defaults.nix`: Rosé Pine on
@@ -30,14 +30,11 @@ Use this menu to keep mode and palette aligned.
 
 ## Adding and updating themes
 
-The catalogue includes 145 publicly available repositories from
-[Omarchy's extra themes page](https://omarchy.org/themes/), alongside the bundled
-themes. Gruvu's listed repository returns 404 and is recorded in
-`home/user/themes/community-unavailable.json` rather than breaking every build.
-Picker labels are capitalised, preserving names such as NES and Tokyo Night OLED.
+Only the built-in themes are enabled by default, so input updates do not
+resolve a repository for every community theme.
 
-Declare additional repositories outside the generated community block in
-`flake.nix`, using a slug as the input suffix:
+To opt into a community theme, declare its repository in `flake.nix`, using
+a slug as the input suffix:
 
 ```nix
 omarchy-theme-sakura = {
@@ -59,16 +56,14 @@ parsed as data, not installed; shell commands, terminal settings and theme
 installers are never executed.
 
 ```sh
-direnv exec . nix flake update omarchy omarchy-theme-sakura
-direnv exec . nix build .#theme-community-sakura
+direnv exec . nix flake update omarchy omarchy-backgrounds
+direnv exec . nix build .#theme-retro-82
 hmswitch
-theme-menu community-sakura
+theme-menu retro-82
 ```
 
 A full `nix flake update` updates all declared theme inputs too. Updating
-nixpkgs alone does not. A nixpkgs bump rebuilds a theme only when a tool that
-theme actually runs, such as ImageMagick for login artwork, has a new store
-path. The theme fetch itself stays put until its git commit changes. New upstream
+nixpkgs alone does not change the source revisions. New upstream
 built-in directories are discovered automatically; new community repositories
 must first be declared as inputs. There is no live website crawl during a build.
 All revisions and content hashes live in `flake.lock`.
@@ -181,8 +176,8 @@ precedence. Remote hosts retain their own palettes.
 - `home/user/themes/palettes.nix` discovers the catalogue; `normalize-colours.nix`
   resolves current and legacy palette data, and `import-theme.nix` validates and
   maps native colour roles into Base16 without evaluating repo code.
-- `home/user/themes/mk-theme.nix` copies supported assets into a content-addressed store path.
-- `home/user/themes/omarchy.nix` exposes those fetches and the upstream licence. Wallpaper paths are not part of the Home Manager closure.
+- `home/user/themes/mk-theme.nix` packages a palette with its matching background images.
+- `home/user/themes/omarchy.nix` exposes the theme packages and the upstream licence. Wallpaper paths are not part of the Home Manager closure.
   The licence is installed at `~/.local/share/theme-menu/omarchy-LICENSE`.
 - `home/user/themes/host-defaults.nix` defines the host default theme IDs.
 - `home/user/appearance.nix` wires application config from that default unless a

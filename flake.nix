@@ -126,6 +126,10 @@
       url = "github:basecamp/omarchy";
       flake = false;
     };
+    omarchy-backgrounds = {
+      url = "github:omacom/omarchy-themes-backgrounds";
+      flake = false;
+    };
     # Git trees consumed as package and plugin sources. flake.lock owns their
     # revisions and narHash, so `nix flake update` bumps them; derivations keep
     # only the hashes that cannot be expressed there.
@@ -647,9 +651,8 @@
             herdr-sleep-inhibit = import ./programs/herdr-sleep-inhibit { inherit pkgs; };
           }
           //
-            # Theme trees are locked git fetches, not nixpkgs builds.
             lib.mapAttrs' (name: package: lib.nameValuePair "theme-${name}" package)
-              (import ./home/user/themes/omarchy.nix { inherit lib; }).packages;
+              (import ./home/user/themes/omarchy.nix { inherit lib pkgs; }).packages;
 
           treefmt = {
             flakeCheck = false;

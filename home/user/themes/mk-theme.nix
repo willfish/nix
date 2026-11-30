@@ -1,33 +1,22 @@
-# Content-addressed copy of supported theme files. The store path follows the
-# locked git tree, not nixpkgs. Image conversion stays with the tool that
-# needs it, so a nixpkgs bump does not rebuild this path.
-{ lib }:
+# Package just the selected theme's data. The catalogue carries filenames, so
+# installing Home Manager does not keep every theme's artwork in its closure.
+{ lib, pkgs }:
 theme:
 let
-  root = theme.source;
-  relative = path: lib.removePrefix "${toString root}/" (toString path);
-  image = file: builtins.match ".*\\.(png|jpg|jpeg|webp|PNG|JPG|JPEG|WEBP)" file != null;
-  license = file: builtins.match "(LICENSE|COPYING|NOTICE)(\\..*)?" file != null;
+  files = [
+    "${theme.source}/colors.toml"
+  ]
+  ++ lib.filter (p: p != null) [
+    theme.btop
+    theme.unlock
+  ]
+  ++ theme.licenses;
 in
-builtins.path {
-  name = "omarchy-theme-${theme.name}";
-  path = root;
-  filter =
-    path: type:
-    let
-      base = baseNameOf path;
-      rel = relative path;
-    in
-    toString path == toString root
-    || (type == "directory" && rel == "backgrounds")
-    || (
-      type == "regular"
-      && (
-        rel == "colors.toml"
-        || rel == "unlock.png"
-        || rel == "btop.theme"
-        || (license base && !lib.hasInfix "/" rel)
-        || (lib.hasPrefix "backgrounds/" rel && image base)
-      )
-    );
-}
+pkgs.runCommandLocal "omarchy-theme-${theme.name}" { } ''
+  mkdir -p "$out/backgrounds"
+  cp -- ${lib.escapeShellArgs files} "$out/"
+  ${lib.optionalString (theme.backgrounds != [ ]) ''
+    cd ${lib.escapeShellArg theme.backgroundDir}
+    cp -- ${lib.escapeShellArgs theme.backgrounds} "$out/backgrounds/"
+  ''}
+''

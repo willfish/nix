@@ -2,6 +2,7 @@
 {
   name,
   source,
+  backgroundDir ? "${source}/backgrounds",
   displayName ? builtins.replaceStrings [ "-" ] [ " " ] name,
   licenseSource ? source,
 }:
@@ -63,11 +64,7 @@ let
     base0E = colour "magenta";
     base0F = colour "brown";
   };
-  backgroundFiles =
-    if (files.backgrounds or null) == "directory" then
-      builtins.readDir "${source}/backgrounds"
-    else
-      { };
+  backgroundFiles = if builtins.pathExists backgroundDir then builtins.readDir backgroundDir else { };
   images = builtins.filter (
     file:
     backgroundFiles.${file} == "regular"
@@ -96,6 +93,7 @@ builtins.deepSeq palette {
   inherit
     name
     source
+    backgroundDir
     colours
     palette
     ;
@@ -103,7 +101,7 @@ builtins.deepSeq palette {
     map capitalise (builtins.filter builtins.isString (builtins.split " +" displayName))
   );
   nativeMode = colours.mode;
-  backgrounds = map (file: "${source}/backgrounds/${file}") images;
+  backgrounds = images;
   unlock = if regular "unlock.png" then "${source}/unlock.png" else null;
   btop = if regular "btop.theme" then "${source}/btop.theme" else null;
   licenses = map (file: "${licenseSource}/${file}") licenses;
