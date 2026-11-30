@@ -23,37 +23,6 @@ in
   ];
 
   options.dotfiles = {
-    capabilities =
-      lib.genAttrs
-        [
-          "hermes"
-          "knowledgeBase"
-          "work"
-        ]
-        (
-          feature:
-          lib.mkOption {
-            type = lib.types.bool;
-            readOnly = true;
-            default = features.${feature};
-            description = "Compatibility value for the pinned private ${feature} integration.";
-          }
-        );
-
-    publicModuleRoot = lib.mkOption {
-      type = lib.types.path;
-      readOnly = true;
-      default = ./owner;
-      description = "Directory containing the interfaces imported by the pinned private modules.";
-    };
-
-    llmScriptRoot = lib.mkOption {
-      type = lib.types.path;
-      readOnly = true;
-      default = "${../../home/config/llm}/scripts";
-      description = "Optional public script fallback for the pinned private LLM modules.";
-    };
-
     darwinSystemServices = lib.mkEnableOption "paired nix-darwin services for this home";
 
     darwinDaemons = lib.mkOption {
@@ -64,12 +33,6 @@ in
   };
 
   config = {
-    _module.args = {
-      # The pinned Hermes and knowledge-base modules still take this argument.
-      hostName = config.machine.name;
-      readSopsSecret = pkgs.local.read-sops-secret;
-    };
-
     privateConfig = {
       secretGroups = [
         "coding"
@@ -81,7 +44,7 @@ in
       ++ lib.optional features.telegram "telegram"
       ++ lib.optional features.personal "personal"
       ++ lib.optional (features.nas || features.personal) "nas"
-      ++ lib.optional features.personal "legacy";
+      ++ lib.optional features.personal "workstation";
       hermesEnvironment = features.hermes;
       darwinSystemService = config.dotfiles.darwinSystemServices;
     };

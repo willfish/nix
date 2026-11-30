@@ -1,6 +1,7 @@
 # Non-listed engineering/process skills are common to every Pi installation.
 # Work, accounting and knowledge-base skills are supplied by nix-config.
 {
+  desktop = [ "will-voice" ];
   work = [ ];
   knowledgeBase = [
     "daily-notes"
@@ -13,5 +14,4 @@
     "latex-pdfs"
     "diagramming"
   ];
-  willVoice = [ "will-voice" ];
 }

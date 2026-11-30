@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ lib, ... }:
 {
   options = {
     machine = {
@@ -25,28 +25,20 @@
       description = "Default palette before any saved selection.";
     };
 
-    features =
-      (lib.genAttrs [
-        "accounting"
-        "desktop"
-        "development"
-        "documents"
-        "email"
-        "headlessBrowser"
-        "hermes"
-        "knowledgeBase"
-        "nas"
-        "personal"
-        "telegram"
-        "visibleBrowser"
-        "work"
-      ] (feature: lib.mkEnableOption "shared integration for ${feature}"))
-      // {
-        willVoice = lib.mkOption {
-          type = lib.types.bool;
-          default = config.features.desktop;
-          description = "Install the will-voice writing skill.";
-        };
-      };
+    features = lib.genAttrs [
+      "accounting"
+      "desktop"
+      "development"
+      "documents"
+      "email"
+      "headlessBrowser"
+      "hermes"
+      "knowledgeBase"
+      "nas"
+      "personal"
+      "telegram"
+      "visibleBrowser"
+      "work"
+    ] (feature: lib.mkEnableOption "shared integration for ${feature}");
   };
 }

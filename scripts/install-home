@@ -40,12 +40,18 @@ export DOTFILES_USER DOTFILES_HOME DOTFILES_HOST DOTFILES_PRIVATE
 DOTFILES_USER=$(id -un)
 DOTFILES_HOME="$HOME"
 DOTFILES_HOST=$(hostname -s 2>/dev/null || hostname)
+DOTFILES_HOST=$(printf '%s' "${DOTFILES_HOST%%.*}" | tr '[:upper:]' '[:lower:]')
 DOTFILES_PRIVATE=false
 nix_cmd=(nix --extra-experimental-features 'nix-command flakes')
+platform=$(uname -s)
+owner_identity=false
+case "$platform:$DOTFILES_USER:$DOTFILES_HOME" in
+  Linux:william:/home/william|Darwin:william:/Users/william) owner_identity=true ;;
+esac
 
 # A key's existence is not authorization. Fetch only after finding a candidate,
 # then require decryption of the exact private input pinned by this checkout.
-if [ "$public" = false ] && [ -r "$HOME/.ssh/id_ed25519" ]; then
+if [ "$public" = false ] && [ "$owner_identity" = true ] && [ -r "$HOME/.ssh/id_ed25519" ]; then
   private_source=$(
     GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5' \
       "${nix_cmd[@]}" eval --impure --raw --expr \
@@ -71,6 +77,10 @@ if [ "$check_private" = true ]; then
   printf '%s\n' "$DOTFILES_PRIVATE"
   exit 0
 fi
+if [ "$DOTFILES_PRIVATE" = true ] && [ "$platform:$DOTFILES_HOST" = Darwin:relay ]; then
+  echo 'Use hmswitch on Relay to deploy the paired Darwin system and home.' >&2
+  exit 1
+fi
 printf 'Installing for %s at %s (private integrations: %s)\n' \
   "$DOTFILES_USER" "$DOTFILES_HOME" "$DOTFILES_PRIVATE" >&2
 
@@ -94,7 +104,7 @@ if [ "$dry" = false ]; then
   export HOME_MANAGER_BACKUP_EXT="${HOME_MANAGER_BACKUP_EXT:-before-dotfiles-$(date +%Y%m%d%H%M%S)-$$}"
   unset HOME_MANAGER_BACKUP_OVERWRITE
   printf 'Unmanaged file backups use suffix: .%s\n' "$HOME_MANAGER_BACKUP_EXT" >&2
-  if [ "$(uname -s)" = Linux ] && [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+  if [ "$platform" = Linux ] && [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     # dconf activation needs a session bus, even on a minimal fresh distro.
     # Use Nix's own configuration rather than assuming /etc/dbus-1 exists.
     dbus=$("${nix_cmd[@]}" build --no-link --print-out-paths "$DOTFILES_FLAKE#activation-dbus^out")

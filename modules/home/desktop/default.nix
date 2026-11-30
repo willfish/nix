@@ -1,7 +1,6 @@
 { lib, ... }:
 {
   imports = [
-    ./daily-workflow.nix
     ./desktop-files.nix
     ./hyprland.nix
     ./bar.nix

@@ -11,8 +11,6 @@ in
   # NixOS and Home Manager modules also use these upstream package names.
   inherit (pkgs.local)
     brave
-    ecs
-    hermes-agent
     tailscale
     ;
 

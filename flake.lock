@@ -650,11 +650,11 @@
     },
     "nix-config": {
       "locked": {
-        "lastModified": 1794947267,
-        "narHash": "sha256-6DFpX47ijYT8ZKCuEdggXlQUiJD0Xeq0a/ATBQ/J3AU=",
+        "lastModified": 1796046373,
+        "narHash": "sha256-jRd3McspxgqibjVsT4YypIrYAksZK93POPmT+SAQsQY=",
         "ref": "refs/heads/master",
-        "rev": "124d7e17713721e6f7f0799bc260f05c224c73b0",
-        "revCount": 50,
+        "rev": "a8f8632fecd3a1b306479dd5655a93017a3aeb78",
+        "revCount": 51,
         "type": "git",
         "url": "ssh://git@github.com/willfish/nix-config.git"
       },

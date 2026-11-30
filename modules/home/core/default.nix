@@ -8,7 +8,7 @@
     ./features.nix
     ./appearance.nix
     ./dotfiles.nix
-    ./daily-agenda.nix
+    ../daily-workflow.nix
     ./environment.nix
     ./git.nix
     ./neovim.nix
