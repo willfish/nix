@@ -107,13 +107,12 @@ static int fixture_storage(int argc, char **argv) {
     for (int i = 0; i < nargs; i++)
       if (!strcmp(args[i], "--json"))
         json = true;
-    if (json) {
-      const char *inventory = getenv("STORAGE_INVENTORY");
-      puts(inventory ? inventory : "[]");
-    } else {
-      const char *home = getenv("STORAGE_SELECTED_HOME");
-      puts(home ? home : "william-linux");
+    if (!json) {
+      yyjson_doc_free(data);
+      return 22;
     }
+    const char *inventory = getenv("STORAGE_INVENTORY");
+    puts(inventory ? inventory : "[]");
     yyjson_doc_free(data);
     return 0;
   }
@@ -743,12 +742,12 @@ static bool one_build(Store *f, const char *fragment) {
 static void test_storage_scope(void) {
   test_name = "home and system scopes";
   Store f = store_fixture();
-  const char *args[] = {"--scope", "home", "--flake", f.flake, "--home", "william-darwin"};
+  const char *args[] = {"--scope", "home", "--flake", f.flake, "--home", "laptop"};
   Proc p = store_run(&f, args, 6);
   CHECK(p.code == 0);
-  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-darwin\".activationPackage", NULL);
+  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"laptop\".activationPackage", NULL);
   CHECK(one_build(&f, fragment));
-  char *md = g_build_filename(f.root, "state/nix-storage-costs/andromeda-william-darwin-storage-costs.md", NULL);
+  char *md = g_build_filename(f.root, "state/nix-storage-costs/andromeda-laptop-storage-costs.md", NULL);
   size_t n = 0;
   char *text = read_file(md, &n);
   CHECK(text && !mem_has(text, n, "NixOS system:"));
@@ -780,7 +779,7 @@ static void test_storage_git(void) {
     CHECK(p.code == 0);
     char *reference = g_strconcat("git+file://", f.flake, NULL);
     char *fragment = g_strconcat(reference, worktree
-        ? "#homeConfigurations.\"william-linux\".activationPackage"
+        ? "#homeConfigurations.\"william@andromeda\".activationPackage"
         : "#nixosConfigurations.\"andromeda\".config.system.build.toplevel", NULL);
     CHECK(one_build(&f, fragment));
     GPtrArray *calls = read_calls(f.calls, "nix");
@@ -800,47 +799,62 @@ static void test_storage_git(void) {
   }
 }
 static void test_storage_defaults(void) {
-  test_name = "Darwin and Linux defaults";
+  test_name = "Darwin and Linux target defaults";
   Store f = store_fixture();
-  env_set(&f.env, "STORAGE_PLATFORM", "Darwin");
   env_set(&f.env, "STORAGE_HOST", "relay");
-  env_set(&f.env, "STORAGE_SELECTED_HOME", "william-darwin");
   const char *args[] = {"--flake", f.flake};
   Proc p = store_run(&f, args, 2);
   CHECK(p.code == 0);
-  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-darwin\".activationPackage", NULL);
+  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william@relay\".activationPackage", NULL);
   CHECK(one_build(&f, fragment));
   proc_free(&p);
   g_free(fragment);
   f = store_fixture();
-  const char *linux_args[] = {"--flake", f.flake, "--home", "william-linux"};
+  env_set(&f.env, "STORAGE_PLATFORM", "Darwin");
+  const char *linux_args[] = {"--flake", f.flake, "--host", "foundation"};
   p = store_run(&f, linux_args, 4);
   CHECK(p.code == 0);
   GPtrArray *calls = read_calls(f.calls, "nix");
   int builds = 0;
   bool flakes = true;
+  bool system = false;
+  bool home = false;
+  char *system_target = g_strconcat(f.flake, "#nixosConfigurations.\"foundation\".config.system.build.toplevel", NULL);
+  char *home_target = g_strconcat(f.flake, "#homeConfigurations.\"william@foundation\".activationPackage", NULL);
   for (guint i = 0; i < calls->len; i++) {
     yyjson_val *root = yyjson_doc_get_root(calls->pdata[i]);
     yyjson_val *a = yyjson_obj_get(root, "args");
     if (val_streq(yyjson_arr_get(a, 0), "build")) {
       builds++;
+      yyjson_val *target = yyjson_arr_get(a, yyjson_arr_size(a) - 1);
+      system |= val_streq(target, system_target);
+      home |= val_streq(target, home_target);
       if (!val_streq(yyjson_obj_get(root, "flake"), f.flake))
         flakes = false;
     }
     yyjson_doc_free(calls->pdata[i]);
   }
   g_ptr_array_free(calls, TRUE);
-  CHECK(builds == 2 && flakes);
+  CHECK(builds == 2 && flakes && system && home);
+  g_free(system_target);
+  g_free(home_target);
+  proc_free(&p);
+  f = store_fixture();
+  const char *relay_system[] = {"--scope", "system", "--host", "relay"};
+  p = store_run(&f, relay_system, 4);
+  CHECK(p.code == 64);
+  CHECK(p.err && strstr(p.err, "use --scope home for relay"));
+  CHECK(!g_file_test(f.calls, G_FILE_TEST_EXISTS));
   proc_free(&p);
 }
 static void test_storage_nh(void) {
   test_name = "nh flags";
   Store f = store_fixture();
   const char *args[] = {"--after-nh-switch", "home", "switch", "--diff", "always",
-                        "--configuration=william-darwin", f.flake, "--cores", "2"};
+                        "--configuration=william@relay", f.flake, "--cores", "2"};
   Proc p = store_run(&f, args, 9);
   CHECK(p.code == 0);
-  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-darwin\".activationPackage", NULL);
+  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william@relay\".activationPackage", NULL);
   CHECK(one_build(&f, fragment));
   proc_free(&p);
   g_free(fragment);
@@ -856,10 +870,10 @@ static void test_storage_nh(void) {
   f = store_fixture();
   env_set(&f.env, "NH_HOME_FLAKE", f.flake);
   env_set(&f.env, "NH_FLAKE", "/wrong/flake");
-  const char *home[] = {"--after-nh-switch", "home", "switch", "-c", "william-linux"};
+  const char *home[] = {"--after-nh-switch", "home", "switch", "-c", "william@andromeda"};
   p = store_run(&f, home, 5);
   CHECK(p.code == 0);
-  fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-linux\".activationPackage", NULL);
+  fragment = g_strconcat(f.flake, "#homeConfigurations.\"william@andromeda\".activationPackage", NULL);
   CHECK(one_build(&f, fragment));
   proc_free(&p);
   g_free(fragment);
@@ -876,7 +890,7 @@ static void test_storage_dry(void) {
   test_name = "dry and help never call Nix";
   const char *sets[][3] = {{"--dry", NULL, NULL}, {"-n", NULL, NULL}, {"--help", NULL, NULL},
                            {"-h", NULL, NULL}, {"--file", "/unrelated/home.nix", NULL},
-                           {"-c", "william-linux", NULL}};
+                           {"-c", "william@andromeda", NULL}};
   int counts[] = {1, 1, 1, 1, 2, 2};
   for (int i = 0; i < 6; i++) {
     Store f = store_fixture();
@@ -914,7 +928,7 @@ static void test_storage_skip(void) {
   int ns[] = {3, 4};
   for (int i = 0; i < 2; i++) {
     f = store_fixture();
-    const char *run[12] = {"--after-nh-switch", "home", "switch", f.flake, "-c", "william-linux"};
+    const char *run[12] = {"--after-nh-switch", "home", "switch", f.flake, "-c", "william@andromeda"};
     int n = 6;
     for (int j = 0; j < ns[i]; j++)
       run[n++] = extras[i][j];
@@ -929,10 +943,10 @@ static void test_storage_skip(void) {
 static void test_storage_separator(void) {
   test_name = "empty Nix argument separator";
   Store f = store_fixture();
-  const char *args[] = {"--after-nh-switch", "home", "switch", f.flake, "-c", "william-linux", "--"};
+  const char *args[] = {"--after-nh-switch", "home", "switch", f.flake, "-c", "william@andromeda", "--"};
   Proc p = store_run(&f, args, 7);
   CHECK(p.code == 0);
-  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-linux\".activationPackage", NULL);
+  char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william@andromeda\".activationPackage", NULL);
   CHECK(one_build(&f, fragment));
   proc_free(&p);
   g_free(fragment);
@@ -973,8 +987,8 @@ static void test_storage_inventory(void) {
     g_ptr_array_add(exprs, g_strndup(p, (size_t)(end - p)));
     p = end + 1;
   }
-  CHECK(exprs->len == 2);
-  char *inventory = replace_first(exprs->pdata[1],
+  CHECK(exprs->len == 1);
+  char *inventory = replace_first(exprs->pdata[0],
                                   "builtins.getFlake (builtins.getEnv \"NIX_STORAGE_COST_FLAKE\")",
                                   "fixture");
   CHECK(inventory);
@@ -1108,7 +1122,7 @@ static Proc shell_run(Store *f, const char *shell, const char **args, int nargs)
 static void test_storage_shell(void) {
   test_name = "Bash and Fish";
   Store f = store_fixture();
-  const char *args[] = {"home", "switch", "--diff", "always", f.flake, "-c", "william-darwin"};
+  const char *args[] = {"home", "switch", "--diff", "always", f.flake, "-c", "william@relay"};
   const char *shells[] = {"bash", "fish"};
   for (int i = 0; i < 2; i++) {
     Proc p = shell_run(&f, shells[i], args, 7);
@@ -1123,7 +1137,7 @@ static void test_storage_shell(void) {
     for (guint k = 0; k < nh->len; k++)
       yyjson_doc_free(nh->pdata[k]);
     g_ptr_array_free(nh, TRUE);
-    char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william-darwin\".activationPackage", NULL);
+    char *fragment = g_strconcat(f.flake, "#homeConfigurations.\"william@relay\".activationPackage", NULL);
     CHECK(one_build(&f, fragment));
     g_free(fragment);
   }

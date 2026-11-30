@@ -10,7 +10,7 @@ memscope --limit 10 --full-paths
 memscope --ascii --color never
 ```
 
-Home Manager installs it on Linux through `home/user/packages.nix`.
+Home Manager installs it on Linux through `modules/home/core/packages.nix`.
 
 ## Read the two scales
 

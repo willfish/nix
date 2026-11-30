@@ -22,7 +22,8 @@ for the package/program roots defined by those configurations.
 Defaults:
   --flake   .
   --host    short hostname
-  --scope   both on Linux, home on Darwin
+  --scope   both for andromeda, foundation and terminus; home for relay
+            System costs are available for NixOS only.
   --home    william@HOST
   --out-dir ${XDG_STATE_HOME:-$HOME/.local/state}/nix-storage-costs
   --limit   15
@@ -144,14 +145,21 @@ if [ -z "$out_dir" ]; then
   out_dir="$state_home/nix-storage-costs"
 fi
 
-platform="$(uname -s)"
 if [ "$scope" = auto ]; then
-  if [ "$platform" = Darwin ]; then scope=home; else scope=both; fi
+  case "$host" in
+    andromeda|foundation|terminus) scope=both ;;
+    relay) scope=home ;;
+    *) if [ "$(uname -s)" = Darwin ]; then scope=home; else scope=both; fi ;;
+  esac
 fi
 case "$scope" in
   system|home|both) ;;
   *) echo "--scope must be auto, system, home or both" >&2; exit 64 ;;
 esac
+if [ "$host" = relay ] && [ "$scope" != home ]; then
+  echo "System costs are available for NixOS only; use --scope home for relay." >&2
+  exit 64
+fi
 if [ -d "$flake" ]; then
   flake_path="$(realpath "$flake")"
 else
@@ -172,27 +180,12 @@ fi
 export NIX_STORAGE_COST_FLAKE="$flake_path"
 export NIX_STORAGE_COST_HOST="$host"
 export NIX_STORAGE_COST_SCOPE="$scope"
-export NIX_STORAGE_COST_FROM_NH="$from_nh"
-export NIX_STORAGE_COST_USER
-NIX_STORAGE_COST_USER="$(whoami)"
-
 if [ "$scope" != system ] && [ -z "$home_config" ]; then
-  # Match nh's username@hostname / username fallback for an implicit selection.
-  # Direct reports default to the dotfiles home for the selected host.
-  # shellcheck disable=SC2016
-  home_config="$(nix eval "${nix_args[@]}" --impure --raw --expr '
-    let
-      f = builtins.getFlake (builtins.getEnv "NIX_STORAGE_COST_FLAKE");
-      host = builtins.getEnv "NIX_STORAGE_COST_HOST";
-      user = builtins.getEnv "NIX_STORAGE_COST_USER";
-      candidates =
-        if builtins.getEnv "NIX_STORAGE_COST_FROM_NH" == "1" then [ "${user}@${host}" user ]
-        else [ "william@${host}" ];
-      matching = builtins.filter (name: builtins.hasAttr name f.homeConfigurations) candidates;
-    in
-      if matching == [] then throw "No matching Home Manager configuration; pass --home"
-      else builtins.head matching
-  ')"
+  if [ "$from_nh" -eq 1 ]; then
+    home_config="$(whoami)@$host"
+  else
+    home_config="william@$host"
+  fi
 fi
 
 case "$limit" in

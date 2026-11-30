@@ -52,20 +52,8 @@ Go through the checklist and leave specific, actionable feedback (e.g., “The s
 | `references/mermaid-github-tips.md` | GitHub-specific Mermaid limitations & fixes |
 | `references/diagram-review-checklist.md` | Structured checklist for code review     |
 
-## Quick Commands (for reference)
+## Render before review
 
-- Generate D2 diagram: `d2 input.d2 output.svg`
-- Generate Mermaid diagram (CLI): `mmdc -i input.mmd -o output.svg`
-- Excalidraw: Use the web app or desktop app and export SVG + JSON source.
-
-### Rendering this README's diagrams for review
-
-Run the helper script in the repo:
-
-```bash
-./docs/diagrams/render-readme-diagrams.sh
-```
-
-This produces PNGs in `docs/diagrams/rendered/`. Open them and run the **Diagram Review Checklist** before committing changes to the diagrams.
-
-This skill uses the single-source `llm/guides/` directory, deployed under `~/.agents/guides/`.
+Use `references/rendering-diagrams.md` in the `diagramming` skill for Mermaid
+and D2 commands. For Excalidraw, export the SVG and keep the editable JSON
+source. Open the result and apply `references/diagram-review-checklist.md`.

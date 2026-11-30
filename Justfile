@@ -128,15 +128,15 @@ status *ARGS:
 update:
     #!/usr/bin/env bash
     set -euo pipefail
-    direnv exec . nix flake update
-    direnv exec . nix run .#mcp-update -- .
-    just refresh-dependency-hashes
-    direnv exec . nix run .#upstream-status -- .
     host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
     case "$host" in
       andromeda|foundation|terminus|relay) configuration="william@$host" ;;
       *) echo "No owner Home Manager configuration for $host" >&2; exit 1 ;;
     esac
+    direnv exec . nix flake update
+    direnv exec . nix run .#mcp-update -- .
+    just refresh-dependency-hashes
+    direnv exec . nix run .#upstream-status -- .
     direnv exec . nix build --no-link ".#homeConfigurations.\"$configuration\".activationPackage"
     echo "Build passed. Rebase any patch a future bump breaks, then run hmswitch."
 

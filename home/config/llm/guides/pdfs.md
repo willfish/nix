@@ -15,7 +15,8 @@ Run `pdflatex` twice so that cross-references, table of contents, and hyperlinks
 
 ## Permanent install
 
-texlive is configured in `~/.dotfiles/home/user/packages.nix` using the same `texlive.combine` expression. Apply with `home-manager switch`.
+Dotfiles homes with document tools use the same `texlive.combine` expression
+in `~/.dotfiles/modules/home/personal/documents.nix`. Apply changes with `hmswitch`.
 
 ## LaTeX document template
 

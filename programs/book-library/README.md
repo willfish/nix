@@ -74,5 +74,4 @@ nix build /home/william/.dotfiles#book-library
 
 Run Cargo through the repository's `direnv exec` environment, using ephemeral Nix
 tooling if needed. The focused synthetic tests are manual, noninstalled checks;
-they do not prove production coverage. See `docs/offline-knowledge.md` in the
-dotfiles root for fleet deployment and the final administrator handoff.
+they do not prove production coverage.

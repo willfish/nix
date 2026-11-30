@@ -48,7 +48,7 @@ env DISCORD_DOTFILES_THEME=0 discord
 ```
 
 For persistent rollback, restore `discord` in the Linux desktop package list in
-`home/user/packages.nix`, run `hmswitch`, then restart Discord. Account data is
+`modules/home/desktop/packages.nix`, run `hmswitch`, then restart Discord. Account data is
 neither migrated nor removed.
 
 ## Offline native-renderer check

@@ -11,17 +11,19 @@ When changing harness instructions, tools, extensions, skill discovery or payloa
 
 Key facts:
 - Dotfiles repo: `~/.dotfiles`.
-- Flake: `~/.dotfiles/flake.nix`.
-- Home Manager package list: `~/.dotfiles/home/user/packages.nix`.
-- Program config: `~/.dotfiles/home/user/programs.nix`.
+- Start at `~/.dotfiles/flake.nix` and `flake/machines.nix` for flake outputs.
+- Open `machines/<host>/home.nix` or `machines/<host>/system.nix` and follow its imports into `modules/home/` or `modules/system/` for packages and program configuration.
+- The public `laptop` reference home starts at `machines/public-laptop/home.nix`.
 - Projects generally use Nix plus direnv for dependencies and services.
 - For project commands, prefer `direnv exec <project-path> <command>` or run from the project after direnv activation.
 - Do not assume services are stopped just because a connection fails; the project environment may not be activated.
 - Brave remote debugging is expected on `http://127.0.0.1:9222` when Brave is running.
 
-**Home attribute:** Use `william@andromeda`, `william@foundation`, `william@terminus`, or `william@relay` for the corresponding machine. Verify available names with `nix eval '.#homeConfigurations' --apply 'builtins.attrNames'`. Prefer `hmswitch` for activation. On Relay, it deploys the paired Darwin system and home after the initial handover; follow `~/.dotfiles/docs/headless-darwin.md`.
+**Home attribute:** Use `william@andromeda`, `william@foundation`, `william@terminus`, or `william@relay` for the corresponding machine. Run these examples from `~/.dotfiles` inside its direnv environment. Prefer `hmswitch` for activation. On Relay, it deploys the paired Darwin system and home after the initial handover; follow `~/.dotfiles/docs/headless-darwin.md`.
 
 ```sh
+nix eval '.#homeConfigurations' --apply 'builtins.attrNames'
+
 # Linux example (Andromeda):
 nix build --no-link '.#homeConfigurations."william@andromeda".activationPackage'
 nh home switch . --configuration william@andromeda

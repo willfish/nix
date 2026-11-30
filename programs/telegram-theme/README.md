@@ -1,6 +1,6 @@
 # Telegram desktop theme
 
-`home/user/themes/telegram.nix` maps each desktop palette to Telegram's native
+`modules/home/desktop/themes/telegram.nix` maps each desktop palette to Telegram's native
 colour roles. This derivation adds a matching solid-colour chat wallpaper and
 writes a reproducible `.tdesktop-theme` ZIP with fixed timestamps and stripped
 image metadata.

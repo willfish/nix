@@ -12,10 +12,8 @@ Remote sessions use server keybindings by default; pass --keybindings local to o
 Environment:
   SSHTO_USER      SSH username, default: william
   SSHTO_DOMAIN    Override detected network domain
-  SSHTO_FLAKE     Dotfiles flake path, default: ~/.dotfiles
   SSHTO_EXTRA_HOSTS
-                  Space/newline separated extra host names, useful for Macs
-                  that are not yet represented as flake host attrs
+                  Space/newline separated hosts outside the default fleet
   SSHTO_HOST_ALIASES
                   Space/newline separated alias=target entries
 USAGE
@@ -143,26 +141,6 @@ detect_lan_domain() {
       '
 }
 
-list_hosts() {
-  local flake hosts
-  flake="${SSHTO_FLAKE:-$HOME/.dotfiles}"
-
-  if [ -f "$flake/flake.nix" ] && command -v nix >/dev/null 2>&1; then
-    hosts="$(SSHTO_FLAKE="git+file://$(realpath "$flake")" nix eval --impure --raw --expr '
-      let
-        flake = builtins.getFlake (builtins.getEnv "SSHTO_FLAKE");
-        systems = (flake.nixosConfigurations or {}) // (flake.darwinConfigurations or {});
-      in
-        builtins.concatStringsSep "\n" (builtins.attrNames systems)
-    ' 2>/dev/null)" && {
-      printf '%s\n' "$hosts"
-      return
-    }
-  fi
-
-  printf '%s\n' andromeda foundation terminus relay
-}
-
 list_extra_hosts() {
   if [ -n "${SSHTO_EXTRA_HOSTS:-}" ]; then
     printf '%s\n' "$SSHTO_EXTRA_HOSTS" | tr '[:space:]' '\n'
@@ -200,7 +178,7 @@ current_host() {
 
 list_known_hosts() {
   {
-    list_hosts
+    printf '%s\n' andromeda foundation terminus relay
     list_extra_hosts
     list_alias_hosts
   } | sed '/^[[:space:]]*$/d' | sort -u

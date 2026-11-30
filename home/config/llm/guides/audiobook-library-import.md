@@ -53,8 +53,9 @@ library layout, and mutation safety.
 | Audiobookshelf database | `/var/lib/audiobookshelf/config/absdatabase.sqlite` |
 
 NixOS on Terminus creates the media roots via `systemd.tmpfiles` in
-`system/terminus/configuration.nix` and runs `services.audiobookshelf` on port
-13378 with `media` on ZFS `tank/media` mounted at `/srv/media`.
+`machines/terminus/storage.nix`. It runs `services.audiobookshelf` on port
+13378 from `machines/terminus/system.nix`, with ZFS `tank/media` mounted at
+`/srv/media`.
 
 **Default destination** for imports and for “set up a new library” when the user
 does not name one is **Audiobooks William** → `/srv/media/audiobooks`.
@@ -108,7 +109,7 @@ root on Terminus.
    ownership `william:users` mode `0755`. Preferred names already managed by
    NixOS tmpfiles: `audiobooks`, `audiobooks-children`, `audiobooks-celine`,
    `phone-audiobooks`. For a brand-new named library, add a matching tmpfiles
-   rule in `system/terminus/configuration.nix` (or create the dir once by hand
+   rule in `machines/terminus/storage.nix` (or create the dir once by hand
    and document it), then `mkdir` on Terminus.
 2. **Default** — if the user does not specify, configure **Audiobooks William**
    at `/srv/media/audiobooks`.

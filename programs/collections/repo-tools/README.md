@@ -20,7 +20,7 @@ From the repository root:
 ```sh
 package=$(direnv exec . nix build .#repo-tools --no-link --print-out-paths)
 direnv exec . nix develop .#check-flake-lock-update -c meson setup \
-  /tmp/repo-tools-checks programs/collections/repo-tools -Dfixtures=true
+  /tmp/repo-tools-checks programs/collections/repo-tools -Dfixtures=true -Dbuildtype=debugoptimized
 direnv exec . nix develop .#check-flake-lock-update -c meson compile -C /tmp/repo-tools-checks
 LOCK_POLICY_BIN="$package/bin/check-flake-lock-update" \
 COMMUNITY_IMPORT_BIN="$package/bin/import-omarchy-community" \

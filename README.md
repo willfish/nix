@@ -1,127 +1,39 @@
 # ![dotfiles · NixOS and macOS](docs/assets/readme-mark.svg)
 
-[Hosts and homes](#hosts-and-roles) · [Commands](#what-to-run) · [Checks](#checks-and-maintenance) · [Runbooks](#where-to-go-next)
+A Nix flake for two NixOS workstations, a NixOS NAS and a headless Mac mini.
+For another user's Linux machine, start with the [public Home Manager installer](docs/public-install.md).
 
-A Nix flake for William's NixOS workstations and NAS, a headless macOS node, and Home Manager environments. System configuration and user configuration are separate outputs; selecting the right home matters as much as selecting the right host.
+## Find a machine
 
-- **Another user's machine:** start with the [public Home Manager installer](docs/public-install.md), not a named owner configuration.
-- **William's existing machines:** choose the host below, then follow [NixOS host operations](docs/nixos-host-operations.md) or [headless macOS operations](docs/headless-darwin.md).
+Start at [flake.nix](flake.nix), follow [flake/machines.nix](flake/machines.nix)
+to the machine's `system.nix` and `home.nix`, then follow their imports into
+[shared modules](modules/). System and Home Manager are separate flake outputs.
 
-## Architecture
-
-[flake.nix](flake.nix) composes two platforms: `x86_64-linux` and `aarch64-darwin`.
-
-```text
-flake.nix
-├── programs/                    Owned C/Rust source, packages and local checks
-├── system/
-│   ├── modules/base.nix          Shared NixOS foundation
-│   ├── modules/workstation.nix   Base + graphical services
-│   ├── modules/server.nix        Base + headless assertions
-│   ├── <host>/                   NixOS hardware, storage and services
-│   └── darwin/                   Relay's nix-darwin system services
-└── home/
-    ├── default.nix               Home Manager entry point and identity defaults
-    ├── private.nix               Owner secret groups and agent-bus integration
-    ├── user/                     Packages, programs, shell and service modules
-    └── config/                   Managed configuration, scripts and LLM harness
-```
-
-Owned utilities and services live in [programs/](programs/README.md), with their
-package definitions beside the source. Static configuration remains in
-`home/config`; Home Manager and system modules choose how programs are deployed.
-
-### System and home boundaries
-
-- **NixOS:** all three NixOS hosts inherit [base.nix](system/modules/base.nix), including boot, locale, Nix, the William account, Fish, NetworkManager, OpenSSH and Tailscale. The [workstation role](system/modules/workstation.nix) adds Hyprland, audio, printing, Bluetooth and Docker. The [server role](system/modules/server.nix) omits that layer and asserts that the display manager, X server and graphical boot remain disabled.
-- **macOS:** [system/darwin/](system/darwin/) manages headless system jobs through nix-darwin. Home Manager supplies their user configuration. Relay's system pins its matching home generation, so changes must deploy as a pair. This is not a macOS installer.
-- **Home Manager:** [home/user/default.nix](home/user/default.nix) composes the user modules. [capabilities.nix](home/user/capabilities.nix) assigns `workstation`, `automation` or `nas` roles, controlling packages, integrations and services separately from hardware configuration.
-- **Public/private:** public homes include the shared modules without owner integrations. Owner homes additionally import the private `nix-config` and `agent-bus` inputs and `home/private.nix`. Named owner systems and homes require authenticated input access; they are not portable installation defaults. Keep credentials out of Nix expressions and the store.
-
-### Other flake outputs
-
-- `lib.mkHome` constructs a home for a supplied identity and is public by default. `homeModules.default` exposes the public module composition for reuse. See [public installation and reuse](docs/public-install.md).
-- `overlays.default` supplies the repository's tool packages and selected overrides to NixOS and Home Manager. It is distinct from the exported `packages` set.
-- `packages.<system>` exposes runtime adapters/helpers, `activation-dbus`, `private-access-probe`, `mcp-dap-server` and content-addressed `theme-*` fetches. No `apps` output or automated test checks are declared.
-- `formatter.<system>` uses treefmt. `devShells.<system>.default` supplies development tools and installs formatting, syntax and secret-protection hooks, not test runners. These per-platform outputs are wired under `perSystem` in `flake.nix`.
-
-## Hosts and roles
-
-NixOS system attributes below live under `nixosConfigurations`; Relay lives under `darwinConfigurations`. Home attributes live under `homeConfigurations`.
-
-| Host / system attribute | Machine and system role | Home attribute / role |
+| Machine | System | Home |
 | --- | --- | --- |
-| **andromeda** | Thelio Major Threadripper workstation; System76 support and NVIDIA RTX 5090 configuration | `william@andromeda`<br>`workstation` |
-| **foundation** | Framework 13 AMD AI-300 workstation; nixos-hardware support | `william@foundation`<br>`workstation` |
-| **terminus** | Beelink headless NAS; ZFS media storage, Immich, Audiobookshelf and Pi Switchboard hub | `william@terminus`<br>`nas` |
-| **relay** | Apple Silicon headless macOS automation node | `william@relay`<br>`automation` |
+| Andromeda, Thelio Major Threadripper workstation | [andromeda](machines/andromeda/system.nix) (NixOS) | [`william@andromeda`](machines/andromeda/home.nix) |
+| Foundation, Framework 13 AMD laptop | [foundation](machines/foundation/system.nix) (NixOS) | [`william@foundation`](machines/foundation/home.nix) |
+| Terminus, Beelink NAS | [terminus](machines/terminus/system.nix) (NixOS) | [`william@terminus`](machines/terminus/home.nix) |
+| Relay, Apple Silicon Mac mini | [relay](machines/relay/system.nix) (nix-darwin) | [`william@relay`](machines/relay/home.nix) |
 
-Terminus excludes desktop configuration and work integrations while retaining maintenance and NAS tools. Relay uses headless browser automation.
+- [flake/](flake/) wires the outputs, `pkgs.local` overlay and development shell.
+- [modules/](modules/) holds reusable system and home features. Owner-only home
+  integrations enter through [owner.nix](modules/home/owner.nix). The public
+  [`laptop` home](machines/public-laptop/home.nix) shares modules without the owner integrations.
+- [programs/](programs/README.md) holds owned tools and their builds; [packages/](packages/)
+  holds upstream package definitions. [home/config/](home/config/) holds static
+  config, scripts and [shared agent rules and skills](home/config/llm/).
 
-Terminus receives `immichPkgs` from the locked unstable input for Immich; its main package set remains on the release input. Foundation receives `nixos-hardware` through its host special arguments. Host-specific services and hardware live in [system/](system/); do not substitute another host's configuration.
+## Operate a machine
 
-The `laptop` home is a public reference configuration. The installer supplies the actual username, home and checkout paths.
+- [NixOS host operations](docs/nixos-host-operations.md): build, switch, roll back,
+  check Terminus disks, or update inputs and dependency hashes.
+- [Relay operations](docs/headless-darwin.md): deploy or recover the paired
+  system and home, and prepare Inkling.
+- [Terminus radio archive](machines/terminus/radio-archive/README.md): refresh
+  audio and playlists.
 
-## What to run
-
-### Public Home Manager installation
-
-Use an existing normal account with Git, Bash and working Nix. The isolated installation test targets x86_64 Linux. This installs user configuration, not NixOS, disks, graphics drivers or system services. Review the [prerequisites and recovery notes](docs/public-install.md) before adopting it over a customised home.
-
-```bash
-git clone https://github.com/willfish/nix.git ~/.dotfiles
-cd ~/.dotfiles
-bash scripts/install-home --public --dry  # Build only; skip private-access detection
-```
-
-**Activation changes the current user's managed files and settings.** Run without `sudo`:
-
-```bash
-bash scripts/install-home --public
-```
-
-Without `--public`, the installer enables private composition only after SSH-derived secret decryption and access to the required private inputs succeed. After installation, `hmswitch` remembers the checkout location. Pi needs the new user's own provider credentials.
-
-### Build an owner configuration without activation
-
-Run from this checkout in its dev environment, using `direnv exec .` as below or an already active `nix develop` shell. Owner commands require private input access. Build on the target platform or a suitable native builder.
-
-```bash
-# NixOS: replace foundation with the selected NixOS host from the table.
-direnv exec . nix build --no-link .#nixosConfigurations.foundation.config.system.build.toplevel
-
-# Home Manager: choose the host-qualified home, especially for Terminus.
-direnv exec . nix build --no-link '.#homeConfigurations."william@foundation".activationPackage'
-
-# Relay: run on native macOS; the system pins its matching home generation.
-direnv exec . nix build --no-link .#darwinConfigurations.relay.system
-```
-
-### Activate an existing owner host
-
-> [!WARNING]
-> **These commands change the running host or home.** Build first and follow the relevant runbook's preflight and recovery steps.
-
-On the selected NixOS host, from this checkout:
-
-```bash
-nh os test .    # Activate temporarily, without changing the boot default
-nh os switch .  # Make the system generation persistent, after smoke checks
-```
-
-For Home Manager, prefer the installed wrapper:
-
-```bash
-hmswitch
-```
-
-It selects the known host's `william@<host>` home. On Relay after the initial handover, it builds and deploys the matching Darwin system before activating that system's exact home generation; sudo may prompt. Use [headless macOS operations](docs/headless-darwin.md) for first handover, native SSH access and recovery. `hmswitch --dry` previews the Relay pair without activation.
-
-If invoking `nh` directly on Linux, pass the flake path and configuration separately, for example `nh home switch . --configuration william@foundation`. On Relay, use `hmswitch` to deploy the system and home together.
-
-For routine read-only health reports, [Justfile](Justfile) provides `just health` for reachable known hosts and `just health terminus` for one host. `just terminus-health` adds detailed ZFS/SMART checks and may prompt for sudo.
-
-### Start a mux project in Herdr
+## Start a mux project in Herdr
 
 Desktop homes default `mux` to the Herdr desktop app (`herdr-app` and `hc`).
 With the app open, run `mux start work` to load the existing
@@ -150,27 +62,7 @@ copy through the end of a word. Use `W`/`B`/`E` for whitespace-delimited words
 such as paths. `q` exits without copying.
 `/` leaves copy mode and opens Herdr's find bar; `Ctrl+Shift+F` opens it directly.
 
-## Checks and maintenance
+## Change the flake
 
-There is **no CI workflow in this checkout**. Local commit hooks are not host builds, and pushes do not build NixOS or Home Manager configurations.
-
-Use `direnv exec . nix fmt -- --ci` for formatting, then build and verify the affected package or host. There is no repository-wide test suite or flake test gate. Optional migration fixtures live inside their program directories and run manually, not during builds or commits. Follow [host operations](docs/nixos-host-operations.md) for deployment checks and [public-install.md](docs/public-install.md) for the public installation boundary.
-
-Follow [AGENTS.md](AGENTS.md) when changing this repository: do not create branches unless explicitly instructed, and fast-forward any authorized branch into `master` before pushing. Build, activate and verify affected configurations before committing module changes, subject to authorization. Use `hmswitch` for home activation.
-
-## Where to go next
-
-| Task | Documentation |
-| --- | --- |
-| Install or reuse the public home | [Public install](docs/public-install.md) |
-| Build, activate, roll back or check NixOS and Terminus services | [NixOS host operations](docs/nixos-host-operations.md) |
-| Provision or operate Relay's paired system and home | [Headless macOS](docs/headless-darwin.md) |
-| Configure the desktop, login or recovery | [Hyprland](docs/hyprland.md) |
-| Reproduce screen recording with camera overlay elsewhere | [hypr-record](docs/hypr-record.md) |
-| Change shared themes and fonts | [Appearance](docs/appearance.md) |
-| Use Pi's coding workflow | [Pi workflow](docs/pi-workflow.md) |
-| Configure Pi's MCP integration | [Pi MCP](docs/pi-mcp.md) |
-| Change a C helper | [C programs](docs/c-programs.md) |
-| Refresh or re-serve the radio archive on Terminus | [Radio archive](docs/radio-archive.md) |
-
-Shared agent rules, guides and skills live under [home/config/llm/](home/config/llm/); [home/user/llm-harness.nix](home/user/llm-harness.nix) wires their deployment. Edit maintained source rather than generated files in the home directory.
+Follow [AGENTS.md](AGENTS.md). Run `direnv exec . nix fmt -- --ci` and build
+the affected outputs. Commit hooks and pushes do not build host configurations.

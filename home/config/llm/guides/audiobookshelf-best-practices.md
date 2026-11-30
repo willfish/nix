@@ -26,7 +26,7 @@ API should be used day to day.
 | Fact | Value |
 |---|---|
 | Host | **Terminus** (NixOS, ZFS `tank/media` → `/srv/media`) |
-| Service | `services.audiobookshelf` in `system/terminus/configuration.nix` |
+| Service | `services.audiobookshelf` in `machines/terminus/system.nix` |
 | Bind | `0.0.0.0:13378` (official default; LAN + Tailscale) |
 | Service user | `audiobookshelf`, extra group `users` (read shared media) |
 | Config / DB | `/var/lib/audiobookshelf/config/` (includes `absdatabase.sqlite`) |
@@ -285,5 +285,5 @@ invalid/zero-duration items; progress on pre-existing items unchanged.
 
 - Skill: `audiobook-library-import` (`/audiobook-library-import`)
 - Import runbook: `audiobook-library-import.md`
-- Host wiring: `system/terminus/configuration.nix`
+- Host wiring: `machines/terminus/system.nix`
 - Inventory helper: deployed skill `scripts/qbittorrent-inventory`

@@ -1,3 +1,5 @@
+# In Brave, select Settings > Appearance > Use GTK once per profile.
+# Subsequent palette changes apply without restarting the browser.
 # Chromium queries synthetic GTK nodes, not just GTK's named colours. Keep
 # these rules in the named theme, not the once-loaded user gtk.css provider.
 { lib, pkgs }:

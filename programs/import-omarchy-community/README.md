@@ -2,7 +2,7 @@
 
 `import-omarchy-community [--root CHECKOUT] PAGE.html SOURCE_URL` reads a downloaded,
 reviewed page and updates the marked community-input block plus
-`home/user/themes/community.json`. The checkout defaults to the working directory.
+`modules/home/desktop/themes/community.json`. The checkout defaults to the working directory.
 Review both changes before updating the flake lock.
 
 HTML5 token parsing preserves explicit figure boundaries and last-duplicate

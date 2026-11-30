@@ -54,7 +54,7 @@ env SLACK_DOTFILES_KEYS=0 slack
 The switches are independent. Disabling keys leaves the palette in place.
 
 For a persistent rollback, replace the themed import in
-`home/user/packages.nix` with `slack`, run `hmswitch`, and restart Slack.
+`modules/home/work/packages.nix` with `slack`, run `hmswitch`, and restart Slack.
 
 ## Offline check
 

@@ -27,7 +27,7 @@ env TELEGRAM_DOTFILES_THEME=0 Telegram
 ```
 
 Then choose a different theme in Telegram if desired. For a persistent rollback,
-restore `telegram-desktop` in `home/user/packages.nix`, run `hmswitch`, and restart
+restore `telegram-desktop` in `modules/home/desktop/packages.nix`, run `hmswitch`, and restart
 Telegram. The last selected theme remains in Telegram's normal settings.
 
 Rebase the patch when upgrading Telegram and verify startup plus live dark/light

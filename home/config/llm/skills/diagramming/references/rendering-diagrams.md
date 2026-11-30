@@ -12,32 +12,19 @@ This guide explains how to turn Mermaid (or D2) source into actual image files f
 
 ## Mermaid CLI (Recommended for README diagrams)
 
-The best tool for rendering Mermaid is the official CLI, provided here by the Nix dev shell as `mmdc`.
-
-### In this repo's dev shell (`nix develop`)
-
-- `d2` is always available (excellent for architecture diagrams)
-- `nodejs` is available
-- `mmdc` is available through Nix on Linux and macOS
-
-Example usage after `nix develop`:
+Run the official Mermaid CLI on demand with Nix. The default dotfiles dev shell
+does not include diagram renderers.
 
 ```bash
-mmdc -i diagram.mmd -o diagram.png --scale 2 --backgroundColor "#ffffff"
-```
-
-The repo includes a helper script for the README diagrams:
-
-```bash
-./docs/diagrams/render-readme-diagrams.sh
+nix shell nixpkgs#mermaid-cli -c mmdc -i diagram.mmd -o diagram.png --scale 2 --backgroundColor "#ffffff"
 ```
 
 ### Common flags
 
-- `-i input.mmd` — input Mermaid file
+- `-i input.mmd`: input Mermaid file
 - `-o output.png` (or `.svg`)
-- `--scale 2` — higher resolution (very useful for READMEs)
-- `--width 1200` / `--height 800` — control canvas size
+- `--scale 2`: higher resolution (very useful for READMEs)
+- `--width 1200` / `--height 800`: control canvas size
 - `--backgroundColor transparent` or `#ffffff`
 
 ### Recommended workflow for README verification
@@ -55,8 +42,8 @@ The repo includes a helper script for the README diagrams:
 - Always render at 2× scale for GitHub (GitHub compresses images).
 - Test both light and dark backgrounds:
   ```bash
-  mmdc -i diagram.mmd -o diagram-light.png --backgroundColor "#ffffff"
-  mmdc -i diagram.mmd -o diagram-dark.png --backgroundColor "#1e293b"
+  nix shell nixpkgs#mermaid-cli -c mmdc -i diagram.mmd -o diagram-light.png --backgroundColor "#ffffff"
+  nix shell nixpkgs#mermaid-cli -c mmdc -i diagram.mmd -o diagram-dark.png --backgroundColor "#1e293b"
   ```
 - For very wide diagrams, increase `--width`.
 
@@ -100,12 +87,11 @@ When in doubt, quote the label and escape problematic characters. This is especi
 ## D2 Rendering (for higher quality architecture diagrams)
 
 ```bash
-# Using Nix
-nix run nixpkgs#d2 -- input.d2 output.svg
-nix run nixpkgs#d2 -- --layout elk input.d2 output.png   # better layout engine
+nix shell nixpkgs#d2 -c d2 input.d2 output.svg
+nix shell nixpkgs#d2 -c d2 --layout elk input.d2 output.png
 
 # Dark mode
-d2 --dark-theme 200 input.d2 output-dark.png
+nix shell nixpkgs#d2 -c d2 --dark-theme 200 input.d2 output-dark.png
 ```
 
 D2 generally produces much cleaner results than Mermaid for complex system diagrams and has excellent dark mode support.
@@ -118,25 +104,7 @@ D2 generally produces much cleaner results than Mermaid for complex system diagr
 
 ## Adding Rendering to Your Workflow
 
-When working on diagrams for this repo:
-
 1. Create/edit the Mermaid or D2 source.
 2. Run the appropriate render command (using the commands above).
-3. Open the PNG/SVG and apply the **Diagram Review Checklist**.
+3. Open the PNG/SVG and apply `diagram-review-checklist.md`.
 4. Only commit once the rendered image looks clean.
-
-This is much more reliable than trusting how the diagram looks in your editor or on GitHub's live preview.
-
-### Rendering the README diagrams (this repo)
-
-This repository includes a helper script:
-
-```bash
-./docs/diagrams/render-readme-diagrams.sh
-```
-
-It will generate:
-- `docs/diagrams/rendered/architecture.png`
-- `docs/diagrams/rendered/repo-structure.png`
-
-Open both and apply the checklist from `references/diagram-review-checklist.md`.

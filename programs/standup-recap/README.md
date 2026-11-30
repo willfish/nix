@@ -43,7 +43,7 @@ successfully. Only the five newest day directories are kept.
 
 ## Deployment
 
-`home/user/daily-workflow.nix` installs the wrapper, the configuration and a
+`modules/home/work/daily-workflow.nix` installs the wrapper, the configuration and a
 oneshot user service with a timer (`OnStartupSec=3m`, weekdays at 09:00,
 `Persistent=true`) on graphical hosts with private configuration.
 

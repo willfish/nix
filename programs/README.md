@@ -8,10 +8,9 @@ collections. Small programs may use a flat source layout; larger ones use `src/`
 and `include/`. Do not add directories
 or change build systems merely to make every tree look identical.
 
-`home/config/` holds static configuration and harness assets. `home/user/` and
-`system/` own deployment, service units, credentials and integration wrappers.
-Upstream package definitions remain in their integration layer; this directory
-is not a vendor tree.
+`home/config/` holds static configuration and harness assets. `machines/` and
+`modules/` own deployment and integration. Upstream package definitions live
+in `packages/`; use `pkgs.local` to consume repo packages from Nix modules.
 
 ## Find a program
 
@@ -66,6 +65,13 @@ The `.#daily-launcher` package provides the `daily-workflow` command.
 [skill-tools](collections/skill-tools) remain compatibility collections of the
 individually named packages. No root service rollout is implied by a source move.
 
-C programs follow [the C house standard](../docs/c-programs.md). Fixtures stay
-program-local, manual, noninstalled and unregistered with package builds, flake
-checks and hooks. Rust services retain locked Cargo dependencies.
+## Build rules
+
+- Use C17 for Darwin compiler compatibility. In new and touched Meson projects
+  use `c_std=c17`, `warning_level=3` and `werror=true`; for direct compiler
+  calls use `-std=c17 -Wall -Wextra -Wpedantic -Werror`. Keep stdenv hardening.
+- For changes to parsers, allocators, signal paths or untrusted input, run the
+  program's existing fixture in a separate ASan/UBSan build (Meson:
+  `-Db_sanitize=address,undefined`). Fixtures stay program-local, manual and
+  noninstalled.
+- Keep Rust Cargo dependencies locked.
