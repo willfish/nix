@@ -132,7 +132,7 @@ report_package() {
 }
 
 report_package brave-search-mcp-server \
-  "$(jq -r '.version' "$flake_dir/home/user/mcp-packages/brave-search-mcp-package.json")" \
+  "$(jq -r '.version' "$flake_dir/packages/mcp/brave-search-mcp-package.json")" \
   "$(curl -LfsS 'https://registry.npmjs.org/@brave%2fbrave-search-mcp-server/latest' 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)" \
   npm:@brave/brave-search-mcp-server
 

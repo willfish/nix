@@ -1,6 +1,6 @@
 { pkgs, ... }:
 let
-  adapter = import ../../programs/prompt-capture { inherit pkgs; };
+  adapter = pkgs.local.prompt-capture-mitm;
 in
 # Opt-in prompt capture for the LLM CLIs (CAPTURE_PROMPTS=1).
 #

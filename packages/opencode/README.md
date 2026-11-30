@@ -21,7 +21,7 @@ cold startup, metadata-only discovery, same-step and cross-session denial, and
 cache/session restoration. Repeat the private Sol token fixture from
 `pi-token-mitm` before accepting a new cost baseline. Never commit raw captures.
 
-Build with `nix build .#opencode2`, then build the selected Home Manager
+Build with `nix build .#opencode`, then build the selected Home Manager
 configuration. Follow `docs/nixos-host-operations.md` for activation.
 The Linux dependency hash is tied to the selected Bun version; regenerate it
 from the unchanged frozen lockfile when the build tool changes. Other platforms

@@ -34,7 +34,7 @@
 */
 lib.mkIf (isGraphicalLinux && config.dotfiles.privateEnabled) (
   let
-    nmAutoSecretAgent = import ../../programs/nm-auto-secret-agent { inherit pkgs; };
+    nmAutoSecretAgent = pkgs.local.nm-auto-secret-agent;
   in
   {
     systemd.user.services.nm-auto-secret-agent = {

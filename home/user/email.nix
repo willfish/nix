@@ -1,7 +1,7 @@
 {
   config,
   lib,
-  readSopsSecret,
+  pkgs,
   ...
 }:
 lib.mkIf config.dotfiles.capabilities.email {
@@ -10,7 +10,7 @@ lib.mkIf config.dotfiles.capabilities.email {
     address = "william.michael.fish@gmail.com";
     realName = "William Fish";
     userName = "william.michael.fish@gmail.com";
-    passwordCommand = "${readSopsSecret}/bin/read-sops-secret ${lib.escapeShellArg config.sops.secrets.GMAIL_APP_PASSWORD.path}";
+    passwordCommand = "${pkgs.local.read-sops-secret}/bin/read-sops-secret ${lib.escapeShellArg config.sops.secrets.GMAIL_APP_PASSWORD.path}";
 
     imap = {
       host = "imap.gmail.com";

@@ -23,7 +23,7 @@ let
         patches = (old.patches or [ ]) ++ [ ../config/launcher/no-app-arguments.patch ];
         doCheck = false;
       });
-  projectsPackage = import ../../programs/launcher-projects { inherit pkgs; };
+  projectsPackage = pkgs.local.launcher-projects;
   projects = pkgs.writeShellApplication {
     name = "launcher-projects";
     runtimeInputs = [

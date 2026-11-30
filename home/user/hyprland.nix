@@ -5,7 +5,6 @@
   hostName,
   hostTheme,
   isGraphicalLinux,
-  upstreamSources,
   ...
 }:
 {
@@ -64,13 +63,11 @@
         '';
       };
       allAudioDevices = hostName == "andromeda";
-      audioControls = import ../../programs/audio-controls { inherit pkgs; };
+      audioControls = pkgs.local.audio-controls;
       omarchy = import ./themes/omarchy.nix { inherit lib pkgs; };
-      ttfx = pkgs.callPackage ./ttfx.nix {
-        source = upstreamSources.ttfx;
-      };
-      agentStatus = import ../../programs/agent-usage { inherit pkgs; };
-      arxivStatus = import ../../programs/arxiv-status { inherit pkgs; };
+      ttfx = pkgs.local.ttfx;
+      agentStatus = pkgs.local.agent-usage;
+      arxivStatus = pkgs.local.arxiv-status;
       # MPRIS leaves an empty widget when a player starts in Stopped state.
       mediaStatus = pkgs.writeShellApplication {
         name = "hypr-media-status";
@@ -89,7 +86,7 @@
       tailscaleStatus = pkgs.writeShellApplication {
         name = "hypr-tailscale-status";
         runtimeInputs = [
-          pkgs.tailscale
+          pkgs.local.tailscale
           pkgs.jq
           pkgs.coreutils
         ];
@@ -194,7 +191,7 @@
         fi
         exec ${pkgs.swaybg}/bin/swaybg --image "$image" --mode ${lib.escapeShellArg settings.wallpaper.mode}
       '';
-      wallpaperCycleHelper = import ../../programs/wallpaper-cycle { inherit pkgs; };
+      wallpaperCycleHelper = pkgs.local.wallpaper-cycle;
       wallpaperCycle = pkgs.writeShellApplication {
         name = "hypr-wallpaper-cycle";
         runtimeInputs = [
@@ -469,7 +466,7 @@
         ];
         text = builtins.readFile ../config/hyprland/record.sh;
       };
-      agentAwake = import ../../programs/herdr-sleep-inhibit { inherit pkgs; };
+      agentAwake = pkgs.local.herdr-sleep-inhibit;
       # Avoid NVIDIA EGL allocation failures and Hyprlock's output-recreation
       # failure on this shared display/compute GPU. Swaylock renders with Cairo.
       useSwaylock = hostName == "andromeda";

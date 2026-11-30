@@ -30,7 +30,7 @@ let
   hermesSkillRoot = ".hermes/skills/personal";
 
   publicLlmRoot = "${configDir}/llm";
-  skillTools = import ../../programs/collections/skill-tools { inherit pkgs; };
+  skillTools = pkgs.local.skill-tools;
   nativeSkillScripts = {
     audiobook-library-import = [
       "qbittorrent-inventory"

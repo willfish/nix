@@ -42,9 +42,9 @@ in
 upstream.overrideAttrs (old: {
   __intentionallyOverridingVersion = true;
   version = "${old.version}.mcp.${
-    builtins.substring 0 8 (builtins.hashFile "sha256" ./opencode-packages/deferred-mcp.patch)
+    builtins.substring 0 8 (builtins.hashFile "sha256" ./deferred-mcp.patch)
   }";
-  patches = (old.patches or [ ]) ++ [ ./opencode-packages/deferred-mcp.patch ];
+  patches = (old.patches or [ ]) ++ [ ./deferred-mcp.patch ];
   passthru = (old.passthru or { }) // {
     inherit nodeModules;
   };

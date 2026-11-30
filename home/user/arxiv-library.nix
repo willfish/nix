@@ -7,7 +7,7 @@
 }:
 let
   isServer = pkgs.stdenv.isLinux && hostName == "terminus";
-  package = pkgs.arxiv-library;
+  package = pkgs.local.arxiv-library;
   root = "/srv/media/arxiv";
   environment = [
     "OPENBLAS_NUM_THREADS=2"
@@ -72,7 +72,7 @@ in
 {
   home.packages = lib.optionals isServer [
     package
-    pkgs.arxiv-mcp
+    pkgs.local.arxiv-mcp
   ];
 
   home.file.".local/bin/mcp-arxiv" = lib.mkIf config.dotfiles.privateEnabled {
@@ -84,7 +84,7 @@ in
         if isServer then
           ''
             export ARXIV_DATABASE=${root}/library.sqlite3
-            exec ${pkgs.arxiv-mcp}/bin/arxiv-mcp
+            exec ${pkgs.local.arxiv-mcp}/bin/arxiv-mcp
           ''
         else
           ''

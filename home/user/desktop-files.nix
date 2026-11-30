@@ -20,7 +20,7 @@ let
       '';
   cliampRadio = pkgs.writeShellApplication {
     name = "cliamp-radio";
-    runtimeInputs = [ pkgs.cliamp ];
+    runtimeInputs = [ pkgs.local.cliamp ];
     text = ''
       exec cliamp --auto-play "''${XDG_CONFIG_HOME:-$HOME/.config}/cliamp/playlists/forte-radio.m3u"
     '';
@@ -93,7 +93,7 @@ in
       lib.hm.dag.entryAfter [ "linkGeneration" ] ''
         PATH=${
           lib.makeBinPath [
-            pkgs.cliamp
+            pkgs.local.cliamp
             pkgs.curl
             pkgs.coreutils
             pkgs.gnugrep

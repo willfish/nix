@@ -44,6 +44,6 @@ refresh_hash() {
 
 system=$(nix eval --impure --raw --expr builtins.currentSystem)
 if [[ $system == x86_64-linux ]]; then
-  refresh_hash .#opencode2.nodeModules home/user/opencode-package.nix hash
+  refresh_hash .#opencode.nodeModules packages/opencode/default.nix hash
 fi
-refresh_hash .#pi-mcp-adapter.npmDeps home/user/mcp-packages/pi-mcp-adapter.nix npmDepsHash
+refresh_hash .#pi-mcp-adapter.npmDeps packages/mcp/pi-mcp-adapter.nix npmDepsHash

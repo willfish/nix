@@ -7,7 +7,7 @@
 }:
 let
   enabled = isGraphicalLinux && config.dotfiles.capabilities.work;
-  package = import ../../programs/newrelic-brief { inherit pkgs; };
+  package = pkgs.local.newrelic-brief;
   brief = pkgs.writeShellApplication {
     name = "newrelic-brief";
     runtimeInputs = [

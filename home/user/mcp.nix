@@ -2,32 +2,21 @@
   config,
   lib,
   pkgs,
-  readSopsSecret,
-  upstreamSources,
   ...
 }:
 let
+  readSopsSecret = pkgs.local.read-sops-secret;
   braveCdpEndpoint = "http://127.0.0.1:9222";
-  awsAccessPortal = import ../../programs/aws-access-portal { inherit pkgs; };
-  slackSession = import ../../programs/slack-session { inherit pkgs; };
+  awsAccessPortal = pkgs.local.aws-access-portal;
+  slackSession = pkgs.local.slack-session;
   inherit (import ./llm-mcps.nix { inherit config pkgs; }) servers;
   enabled = name: builtins.any (server: server.name == name) servers;
-  agentBrowser = pkgs.agent-browser;
-  slackMcpServer = pkgs.callPackage ./mcp-packages/slack-mcp-server.nix {
-    source = upstreamSources.slackMcp;
-  };
-  braveSearchMcpServer = pkgs.brave-search-mcp-server;
-  telegramMcpServer = pkgs.callPackage ./mcp-packages/telegram-mcp.nix {
-    source = upstreamSources.telegramMcp;
-  };
-  mcpDapServer = pkgs.callPackage ./mcp-packages/mcp-dap-server.nix {
-    source = upstreamSources.mcpDap;
-  };
-  # Native login glue; Telethon remains the unchanged upstream runtime.
-  telegramLogin = import ../../programs/telegram-login {
-    inherit pkgs;
-    interpreter = telegramMcpServer.passthru.interpreter;
-  };
+  agentBrowser = pkgs.local.agent-browser;
+  slackMcpServer = pkgs.local.slack-mcp-server;
+  braveSearchMcpServer = pkgs.local.brave-search-mcp-server;
+  telegramMcpServer = pkgs.local.telegram-mcp;
+  mcpDapServer = pkgs.local.mcp-dap-server;
+  telegramLogin = pkgs.local.telegram-login;
 
 in
 {
@@ -43,15 +32,15 @@ in
           arxiv = pkgs.openssh;
           "web-search" = braveSearchMcpServer;
           browser = agentBrowser;
-          "tor-mcp" = pkgs.tor-mcp;
+          "tor-mcp" = pkgs.local.tor-mcp;
           terraform = pkgs.terraform-mcp-server;
-          nixos = pkgs.mcp-nixos;
+          nixos = pkgs.local.mcp-nixos;
           dap = mcpDapServer;
           slack = slackMcpServer;
           telegram = telegramMcpServer;
-          gmail = pkgs.himalaya-mcp;
-          outlook = pkgs.outlook-mcp;
-          newrelic = pkgs.newrelic-mcp;
+          gmail = pkgs.local.himalaya-mcp;
+          outlook = pkgs.local.outlook-mcp;
+          newrelic = pkgs.local.newrelic-mcp;
         }
         .${server.name}
       )
@@ -146,7 +135,7 @@ in
     text = ''
       #!${pkgs.bash}/bin/bash
       set -euo pipefail
-      exec ${pkgs.tor-mcp}/bin/tor-mcp mcp
+      exec ${pkgs.local.tor-mcp}/bin/tor-mcp mcp
     '';
   };
 
@@ -179,7 +168,7 @@ in
     text = ''
       #!${pkgs.bash}/bin/bash
       set -euo pipefail
-      exec ${pkgs.outlook-mcp}/bin/outlook-mcp "$@"
+      exec ${pkgs.local.outlook-mcp}/bin/outlook-mcp "$@"
     '';
   };
 
@@ -194,7 +183,7 @@ in
       export NEW_RELIC_ACCOUNT_ID_FILE=${lib.escapeShellArg config.sops.secrets.NEW_RELIC_ACCOUNT_ID.path}
       export NEW_RELIC_REGION_FILE=${lib.escapeShellArg config.sops.secrets.NEW_RELIC_REGION.path}
       export NEW_RELIC_READ_ONLY=1
-      exec ${pkgs.newrelic-mcp}/bin/newrelic-mcp-c "$@"
+      exec ${pkgs.local.newrelic-mcp}/bin/newrelic-mcp-c "$@"
     '';
   };
 
@@ -205,7 +194,7 @@ in
       set -euo pipefail
 
       export HIMALAYA_BINARY=${pkgs.himalaya}/bin/himalaya
-      exec ${pkgs.himalaya-mcp}/bin/himalaya-mcp
+      exec ${pkgs.local.himalaya-mcp}/bin/himalaya-mcp
     '';
   };
 
@@ -215,7 +204,7 @@ in
       #!${pkgs.bash}/bin/bash
       set -euo pipefail
 
-      exec ${pkgs.mcp-nixos}/bin/mcp-nixos
+      exec ${pkgs.local.mcp-nixos}/bin/mcp-nixos
     '';
   };
 

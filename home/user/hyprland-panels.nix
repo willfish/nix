@@ -15,8 +15,8 @@ let
   # Pinned bar-widget plugin. The sync scripts stay out: they expect Google
   # OAuth, and the rail reads the existing private iCal export instead.
   calendarPlugin = upstreamSources.omarchyCalendar;
-  panelSettings = import ../../programs/panel-settings { inherit pkgs; };
-  audioControls = import ../../programs/audio-controls { inherit pkgs; };
+  panelSettings = pkgs.local.panel-settings;
+  audioControls = pkgs.local.audio-controls;
   calendarSettings = pkgs.writeShellApplication {
     name = "hypr-calendar-settings";
     text = ''
@@ -220,14 +220,14 @@ let
           ${arxivPlugin}/bin/save-settings.sh "$out/bin/"
         chmod -R u+w "$out"
         substituteInPlace "$out/bin/poll.py" \
-          --replace-fail '["claude", "-p"' '["${pkgs.claude-code}/bin/claude", "-p"' \
+          --replace-fail '["claude", "-p"' '["${pkgs.local.claude-code}/bin/claude", "-p"' \
           --replace-fail '["omarchy", "notification", "send", "--app-name", "arXiv Scanner", "-u", "normal", title, body],' \
           '["${pkgs.libnotify}/bin/notify-send", "-a", "arXiv Scanner", "-i", "arxiv-scanner-mono", "-u", "normal", "--", title, body],'
         patch --batch -d "$out/bin" -p1 < ${../config/hyprland/arxiv/timer-dropin.patch}
         patch --batch -d "$out/bin" -p1 < ${../config/hyprland/arxiv/pi-backend.patch}
         # The agents panel's Codex ready flag is a Pi login, not a Codex binary.
         substituteInPlace "$out/bin/poll.py" \
-          --replace-fail '"__ARXIV_PI__"' '"${pkgs.pi-coding-agent}/bin/pi"'
+          --replace-fail '"__ARXIV_PI__"' '"${pkgs.local.pi}/bin/pi"'
         rm -f "$out/bin/"*.orig
         patchShebangs "$out/bin"
       '';
@@ -386,12 +386,12 @@ let
   };
   # A real file, not the packaged symlink. Forces CLI argv0 after pkexec's shebang reset.
   tailscaleCli = pkgs.writeShellScript "tailscale-cli" ''
-    exec -a tailscale ${pkgs.tailscale}/bin/.tailscaled-wrapped "$@"
+    exec -a tailscale ${pkgs.local.tailscale}/bin/.tailscaled-wrapped "$@"
   '';
   tailscaleSend = pkgs.writeShellApplication {
     name = "omarchy-tailscale-send";
     runtimeInputs = [
-      pkgs.tailscale
+      pkgs.local.tailscale
       pkgs.coreutils
       fileSelect
       notify
@@ -449,11 +449,11 @@ let
     chmod 600 "$usage"/*.json 2>/dev/null || true
     exit $status
   '';
-  agentUsage = import ../../programs/agent-usage { inherit pkgs; };
+  agentUsage = pkgs.local.agent-usage;
   antigravityUsage = pkgs.writeShellApplication {
     name = "omarchy-antigravity-usage";
     runtimeInputs = [
-      (pkgs.callPackage ./antigravity-cli-package.nix { })
+      pkgs.local.antigravity-cli
       pkgs.coreutils
       pkgs.systemd
     ];
@@ -670,7 +670,6 @@ in
       emojiOpen
       pkgs.quickshell
       pkgs.blueman
-      pkgs.claude-code
     ];
     # Shared default for a new machine. A panel edit stays local; only the
     # untouched quantum-physics seed is replaced.

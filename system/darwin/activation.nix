@@ -7,7 +7,7 @@
 }:
 let
   inherit (homeConfiguration) home;
-  tools = import ../../programs/darwin-deployment { inherit pkgs; };
+  tools = pkgs.local.darwin-deployment;
   specs = builtins.attrValues homeConfiguration.dotfiles.darwinDaemons;
   runtimeFiles = lib.concatMap (
     s:

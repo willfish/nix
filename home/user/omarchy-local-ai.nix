@@ -105,10 +105,7 @@ let
       runHook postInstall
     '';
   };
-  patchTools = import ../../programs/omapager-tools {
-    pkgs = pkgs.buildPackages;
-    withIcons = false;
-  };
+  patchTools = pkgs.buildPackages.local.omapager-tools.override { withIcons = false; };
   bundle = pkgs.runCommand "local-ai-shell" { nativeBuildInputs = [ patchTools ]; } ''
     mkdir -p "$out/shell/Commons" "$out/shell/Ui" "$out/shell/localai"
     cp -r ${omarchySource}/shell/Commons/. "$out/shell/Commons/"

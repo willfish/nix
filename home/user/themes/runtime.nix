@@ -7,7 +7,7 @@
 }:
 let
   state = "${config.xdg.stateHome}/theme-menu";
-  controller = import ../../../programs/theme-menu { inherit pkgs; };
+  controller = pkgs.local.theme-menu;
   render = import ./render.nix { inherit lib; };
   btopTheme = import ./btop.nix { inherit lib; };
   telegramTheme = import ./telegram.nix { inherit lib pkgs; };
@@ -190,7 +190,7 @@ let
       pkgs.dconf
       pkgs.systemd
       pkgs.mako
-      pkgs.herdr
+      pkgs.local.herdr
       pkgs.libnotify
       pkgs.imagemagick
     ];

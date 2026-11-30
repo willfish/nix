@@ -195,7 +195,7 @@ let
       export LOCAL_QWEN_API_KEY
       LOCAL_QWEN_API_KEY="$(< ${lib.escapeShellArg keyFile})"
       export TERMINAL_CWD="$PWD"
-      exec ${pkgs.hermes-agent}/bin/hermes -p qwen --yolo --in "$PWD" "$@"
+      exec ${pkgs.local.hermes-agent}/bin/hermes -p qwen --yolo --in "$PWD" "$@"
     '';
   };
 in
@@ -222,7 +222,7 @@ lib.mkIf enabled {
   home.activation.configureLocalHermes =
     lib.hm.dag.entryAfter [ "writeBoundary" "configureHermesDeclaration" ]
       ''
-        if [ -x ${lib.escapeShellArg "${pkgs.hermes-agent}/bin/hermes"} ]; then
+        if [ -x ${lib.escapeShellArg "${pkgs.local.hermes-agent}/bin/hermes"} ]; then
           qwenPath=${lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/qwen"}
           if [ -f "$qwenPath" ] && [ ! -e "$qwenPath.before-local-llm" ]; then
             ${pkgs.coreutils}/bin/cp -p "$qwenPath" "$qwenPath.before-local-llm"

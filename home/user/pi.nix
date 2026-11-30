@@ -3,20 +3,15 @@
   lib,
   pkgs,
   hostName,
-  readSopsSecret,
   piThemeArgs,
-  upstreamSources,
   ...
 }:
 let
-  piConfig = import ../../programs/pi-config { inherit pkgs; };
+  readSopsSecret = pkgs.local.read-sops-secret;
+  piConfig = pkgs.local.pi-config;
   llmMcps = import ./llm-mcps.nix { inherit config pkgs; };
-  mcpAdapter = pkgs.callPackage ./mcp-packages/pi-mcp-adapter.nix {
-    source = upstreamSources.piMcpAdapter;
-  };
-  promptHistory = pkgs.callPackage ./pi-packages/prompt-history.nix {
-    source = upstreamSources.piPromptHistory;
-  };
+  mcpAdapter = pkgs.local.pi-mcp-adapter;
+  promptHistory = pkgs.local.pi-prompt-history;
   # Preserve sibling imports in the store, not just in Home Manager's symlink tree.
   piExtensions = ../config/pi/extensions;
   promptCapture = import ./prompt-capture.nix { inherit pkgs; };
@@ -97,10 +92,10 @@ in
           export PI_AGENT_BUS_ENABLED=0
         fi
         unset bus_host
-        exec ${promptCapture}/bin/prompt-capture pi -- ${pkgs.pi-coding-agent}/bin/pi ${piThemeArgs} "$@"
+        exec ${promptCapture}/bin/prompt-capture pi -- ${pkgs.local.pi}/bin/pi ${piThemeArgs} "$@"
       fi
 
-      exec ${pkgs.pi-coding-agent}/bin/pi ${piThemeArgs} "$@"
+      exec ${pkgs.local.pi}/bin/pi ${piThemeArgs} "$@"
     '';
   };
 
@@ -143,7 +138,7 @@ in
   # Validation errors have details = {}, not a todo state snapshot. The pinned
   # example crashes when rendering these errors or restoring their session.
   home.file.".pi/agent/extensions/todo.ts".source = pkgs.runCommand "pi-todo.ts" { } ''
-    cp ${pkgs.pi-coding-agent}/libexec/pi/examples/extensions/todo.ts "$out"
+    cp ${pkgs.local.pi}/libexec/pi/examples/extensions/todo.ts "$out"
     chmod u+w "$out"
     substituteInPlace "$out" --replace-fail \
       'if (!details) {' \
@@ -176,11 +171,11 @@ in
   home.file.".pi/agent/agents/communication-designer.md".source =
     ../config/pi/agents/communication-designer.md;
   home.file.".pi/agent/prompts/implement.md".source =
-    "${pkgs.pi-coding-agent}/libexec/pi/examples/extensions/subagent/prompts/implement.md";
+    "${pkgs.local.pi}/libexec/pi/examples/extensions/subagent/prompts/implement.md";
   home.file.".pi/agent/prompts/scout-and-plan.md".source =
-    "${pkgs.pi-coding-agent}/libexec/pi/examples/extensions/subagent/prompts/scout-and-plan.md";
+    "${pkgs.local.pi}/libexec/pi/examples/extensions/subagent/prompts/scout-and-plan.md";
   home.file.".pi/agent/prompts/implement-and-review.md".source =
-    "${pkgs.pi-coding-agent}/libexec/pi/examples/extensions/subagent/prompts/implement-and-review.md";
+    "${pkgs.local.pi}/libexec/pi/examples/extensions/subagent/prompts/implement-and-review.md";
   home.file.".pi/agent/prompts/plan-work.md".source = ../config/pi/prompts/plan-work.md;
   home.file.".pi/agent/prompts/review.md".source = ../config/pi/prompts/review.md;
   home.file.".pi/agent/prompts/design.md".source = ../config/pi/prompts/design.md;

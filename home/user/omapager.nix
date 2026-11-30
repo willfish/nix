@@ -52,11 +52,8 @@ let
       fi
     '';
   };
-  omapagerTools = import ../../programs/omapager-tools { inherit pkgs; };
-  patchTools = import ../../programs/omapager-tools {
-    pkgs = pkgs.buildPackages;
-    withIcons = false;
-  };
+  omapagerTools = pkgs.local.omapager-tools;
+  patchTools = pkgs.buildPackages.local.omapager-tools.override { withIcons = false; };
   bundle =
     pkgs.runCommand "omapager-shell"
       {
@@ -211,7 +208,7 @@ let
         '{text:"󰂚", tooltip:$tooltip, class:$class}'
     '';
   };
-  herdrFocusPackage = import ../../programs/herdr-notification-focus { inherit pkgs; };
+  herdrFocusPackage = pkgs.local.herdr-notification-focus;
   herdrFocus = pkgs.writeShellApplication {
     name = "herdr-notification-focus";
     runtimeInputs = [ pkgs.hyprland ];
@@ -219,7 +216,7 @@ let
       exec ${herdrFocusPackage}/bin/herdr-notification-focus "$@"
     '';
   };
-  githubWatch = import ../../programs/github-notification-watch { inherit pkgs; };
+  githubWatch = pkgs.local.github-notification-watch;
 in
 {
   config = lib.mkIf isGraphicalLinux {

@@ -16,7 +16,7 @@ in
 {
   programs.hex = lib.mkIf enableDictation {
     enable = true;
-    package = pkgs.hex-voice;
+    package = pkgs.local.hex-voice;
     autostart = true;
     installModel = true;
     language = "en";

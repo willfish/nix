@@ -13,8 +13,8 @@ let
     LOGNAME = user;
     SOPS_AGE_KEY_FILE = homeConfiguration.home.sessionVariables.SOPS_AGE_KEY_FILE;
     PATH = lib.concatStringsSep ":" [
-      "${pkgs.hermes-agent}/bin"
-      "${pkgs.hermes-agent.hermesVenv}/bin"
+      "${pkgs.local.hermes-agent}/bin"
+      "${pkgs.local.hermes-agent.hermesVenv}/bin"
       "${home}/.local/bin"
       "${home}/.bin"
       "${home}/.nix-profile/bin"
@@ -73,7 +73,7 @@ in
       ProgramArguments = [
         "/bin/sh"
         "-c"
-        "/bin/wait4path /nix/store && exec ${pkgs.tailscale}/bin/tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscaled.socket"
+        "/bin/wait4path /nix/store && exec ${pkgs.local.tailscale}/bin/tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscaled.socket"
       ];
       RunAtLoad = true;
       KeepAlive = true;

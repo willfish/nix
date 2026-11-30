@@ -2,7 +2,6 @@
   config,
   pkgs,
   lib,
-  readSopsSecret,
   hostName ? null,
   ...
 }:
@@ -12,162 +11,8 @@ let
   isTerminus = capabilities.nas;
   muxWithDefaultBackend = pkgs.writeShellScriptBin "mux" ''
     export MUX_BACKEND="''${MUX_BACKEND:-${config.home.sessionVariables.MUX_BACKEND}}"
-    exec ${pkgs.mux}/bin/mux "$@"
+    exec ${pkgs.local.mux}/bin/mux "$@"
   '';
-
-  # TOTP from sops-nix seeds (never print seeds). Used by agents for MFA fill.
-  # Secret file: $SOPS_NIX_SECRETS_DIR/TOTP_<NAME>_SECRET  (base32 seed)
-  # With no name, select an available account with fzf.
-  # Example: totp-from-sops ACCOUNT  → 6-digit code on stdout only
-  totpFromSops = pkgs.writeShellApplication {
-    name = "totp-from-sops";
-    runtimeInputs = [
-      pkgs.oath-toolkit
-      pkgs.coreutils
-      pkgs.fzf
-    ];
-    text = ''
-      set -euo pipefail
-
-      secrets_dir="''${SOPS_NIX_SECRETS_DIR:-''${XDG_CONFIG_HOME:-$HOME/.config}/sops-nix/secrets}"
-      if [ "$#" -lt 1 ]; then
-        accounts=()
-        for candidate in "$secrets_dir"/TOTP_*_SECRET; do
-          [ -r "$candidate" ] || continue
-          account="''${candidate##*/TOTP_}"
-          accounts+=("''${account%_SECRET}")
-        done
-        if [ "''${#accounts[@]}" -eq 0 ]; then
-          echo "totp-from-sops: no readable TOTP_*_SECRET files in $secrets_dir" >&2
-          exit 66
-        fi
-        target="$(printf '%s\n' "''${accounts[@]}" | fzf --prompt='TOTP account> ')" || exit $?
-        [ -n "$target" ] || exit 130
-      else
-        target="$1"
-        shift
-      fi
-
-      digits=6
-      period=30
-      while [ "$#" -gt 0 ]; do
-        case "$1" in
-          --digits) digits="$2"; shift 2 ;;
-          --period) period="$2"; shift 2 ;;
-          *) echo "unknown arg: $1" >&2; exit 64 ;;
-        esac
-      done
-
-      if [ -f "$target" ]; then
-        secret_file="$target"
-      elif [ -f "$secrets_dir/$target" ]; then
-        secret_file="$secrets_dir/$target"
-      elif [ -f "$secrets_dir/TOTP_''${target}_SECRET" ]; then
-        secret_file="$secrets_dir/TOTP_''${target}_SECRET"
-      else
-        echo "totp-from-sops: secret not found for '$target'" >&2
-        echo "expected: $secrets_dir/TOTP_''${target}_SECRET (or a readable file path)" >&2
-        echo "import with: totp-sops-import $target" >&2
-        exit 66
-      fi
-
-      if [ ! -r "$secret_file" ]; then
-        echo "totp-from-sops: not readable: $secret_file" >&2
-        exit 66
-      fi
-
-      seed="$(tr -d '[:space:]\"' <"$secret_file")"
-      if [ -z "$seed" ]; then
-        echo "totp-from-sops: empty seed in $secret_file" >&2
-        exit 66
-      fi
-
-      # Pass the seed on stdin so it never appears in process arguments.
-      printf '%s\n' "$seed" | oathtool --totp -b -d "$digits" -s "$period" -
-    '';
-  };
-
-  # Import a base32 TOTP seed into the private configuration without printing it.
-  # Commit/push there and update the nix-config input before switching.
-  totpSopsImport = pkgs.writeShellApplication {
-    name = "totp-sops-import";
-    runtimeInputs = [
-      pkgs.oath-toolkit
-      pkgs.sops
-      pkgs.jq
-      pkgs.coreutils
-    ];
-    text = ''
-      set -euo pipefail
-
-      if [ "$#" -lt 1 ]; then
-        echo "usage: totp-sops-import <NAME> [base32-seed-file|-]" >&2
-        echo "  Stores seed as TOTP_<NAME>_SECRET in ~/Repositories/nix-config/secrets/env.yaml" >&2
-        echo "  Seed via arg file, stdin (-), or interactive prompt (hidden)." >&2
-        echo "  Never prints the seed. Validates with oathtool before writing." >&2
-        exit 64
-      fi
-
-      name="$1"
-      case "$name" in
-        *[!A-Za-z0-9_]*|"") echo "NAME must be [A-Za-z0-9_]+" >&2; exit 64 ;;
-      esac
-      key="TOTP_''${name}_SECRET"
-      src="''${2:-}"
-
-      if [ -z "$src" ]; then
-        if [ -t 0 ]; then
-          echo -n "Paste base32 TOTP seed for $name (input hidden): " >&2
-          stty -echo
-          IFS= read -r seed
-          stty echo
-          echo >&2
-        else
-          seed="$(cat)"
-        fi
-      elif [ "$src" = "-" ]; then
-        seed="$(cat)"
-      else
-        seed="$(cat -- "$src")"
-      fi
-
-      seed="$(printf '%s' "$seed" | tr -d '[:space:]\"')"
-      if [ -z "$seed" ]; then
-        echo "totp-sops-import: empty seed" >&2
-        exit 66
-      fi
-
-      # Validate without printing seed: oathtool fails on bad base32
-      if ! code="$(printf '%s\n' "$seed" | oathtool --totp -b - 2>/dev/null)"; then
-        echo "totp-sops-import: seed rejected by oathtool (not valid base32 TOTP?)" >&2
-        exit 65
-      fi
-      if ! printf '%s' "$code" | grep -Eq '^[0-9]{6,8}$'; then
-        echo "totp-sops-import: unexpected oathtool output shape" >&2
-        exit 65
-      fi
-
-      config_root="''${NIX_CONFIG_ROOT:-$HOME/Repositories/nix-config}"
-      env_yaml="''${DOTFILES_SECRETS_ENV:-$config_root/secrets/env.yaml}"
-      if [ ! -f "$env_yaml" ]; then
-        echo "totp-sops-import: missing $env_yaml" >&2
-        exit 66
-      fi
-      export SOPS_AGE_KEY_FILE="''${SOPS_AGE_KEY_FILE:-$HOME/.config/sops/age/keys.txt}"
-
-      printf '%s' "$seed" | jq -Rs . | sops set --value-stdin "$env_yaml" "[\"$key\"]"
-      # wipe shell var
-      seed=""
-
-      echo "totp-sops-import: stored $key in env.yaml (seed not shown)"
-      echo "next:"
-      echo "  1. Add $key to the appropriate group in $config_root/secret-groups.json"
-      echo "  2. Commit and push the private configuration"
-      echo "  3. In ~/.dotfiles: direnv exec . nix flake update nix-config, then build and hmswitch"
-      echo "  4. totp-from-sops $name   # should print a 6-digit code"
-      echo "  5. Confirm the code matches Authy/phone for that account, then drop Authy for it"
-    '';
-  };
 in
 {
   home.packages =
@@ -190,7 +35,7 @@ in
       just # Project command runner used by the repository Justfile
       gnupg # OpenPGP encryption and signing tools
       jq # Command-line JSON processor
-      readSopsSecret # Canonical reader for sops-nix secret files
+      local.read-sops-secret # Canonical reader for sops-nix secret files
       lsd # Modern ls alternative with icons
       lsof # Lists open files and their processes
       p7zip # 7-Zip file archiver (supports multiple formats)
@@ -207,8 +52,8 @@ in
       nh
       nix-tree
       prek # Native pre-commit hook runner
-      pi-coding-agent # Pi terminal agent, available on every Home Manager host
-      herdr
+      local.pi # Pi terminal agent, available on every Home Manager host
+      local.herdr
       muxWithDefaultBackend
       dig
       doggo
@@ -232,8 +77,8 @@ in
     ++ lib.optionals capabilities.email [ himalaya ]
     ++ lib.optionals (capabilities.accounting || capabilities.work || capabilities.personal) [
       oath-toolkit
-      totpFromSops
-      totpSopsImport
+      local.totp-from-sops
+      local.totp-sops-import
     ]
     ++ lib.optionals capabilities.documents [
       # Document tools for workstation and accounting automation.
@@ -276,7 +121,7 @@ in
     ]
     ++ lib.optionals (capabilities.personal && !(stdenv.isLinux && capabilities.desktop)) [ mpv ]
     ++ lib.optionals stdenv.isDarwin [
-      tailscale # WireGuard-based private networking
+      local.tailscale # WireGuard-based private networking
     ]
     ++ lib.optionals (stdenv.isDarwin && capabilities.hermes) [
       docker_29 # Docker client for talking to Colima or other Docker daemons
@@ -284,7 +129,7 @@ in
       pango # Text layout/rendering tools used by graphics/document pipelines
     ]
     ++ lib.optionals stdenv.isLinux [
-      (pkgs.callPackage ../../programs/memscope { })
+      local.memscope
       netcat-openbsd # Darwin supplies /usr/bin/nc; its Nix package is broken.
       bandwhich # Terminal bandwidth utilization tool
       iftop # Real-time network bandwidth monitoring tool
@@ -298,8 +143,8 @@ in
       immich-go # Import Google Photos takeouts into Immich
     ]
     ++ lib.optionals (stdenv.isLinux && capabilities.desktop) [
-      (pkgs.callPackage ./antigravity-cli-package.nix { }) # Google's terminal agent (agy)
-      cliamp # Terminal music player (nixpkgs-unstable; 26.05 is 1.50.0)
+      local.antigravity-cli # Google's terminal agent (agy)
+      local.cliamp # Terminal music player
       evince # Omarchy's PDF reader
       loupe # Omarchy's image viewer; the MIME defaults point image/* at org.gnome.Loupe.desktop
       nautilus # Omarchy's file manager; GVfs is provided by the desktop service
@@ -307,19 +152,19 @@ in
       (mpv.override { scripts = [ mpvScripts.mpris ]; })
       file-roller # Graphical archive manager for opening and extracting archives
       ghostty # GPU-accelerated terminal emulator (system package on NixOS; set as default via TERMINAL + xdg-terminal-exec)
-      (import ../../programs/discord-themed { inherit pkgs; }) # Follow the active desktop palette
+      local.discord-themed # Follow the active desktop palette
       libreoffice-qt-fresh # Office suite with Qt interface (docs, spreadsheets, etc.)
       pavucontrol # Graphical PulseAudio volume control
       qbittorrent # BitTorrent client with a user-friendly interface
-      (import ../../programs/telegram-themed { inherit pkgs; }) # Follow the active desktop palette
+      local.telegram-themed # Follow the active desktop palette
       wl-clipboard # Wayland clipboard tools for Hyprland, Hex and Neovim
       xclip # Clipboard tool (macOS has native pbcopy/pbpaste)
     ]
     ++ lib.optionals (capabilities.work && capabilities.desktop) [
-      (if stdenv.isLinux then import ../../programs/slack-themed { inherit pkgs; } else slack)
+      (if stdenv.isLinux then local.slack-themed else slack)
     ]
     ++ lib.optionals (stdenv.isLinux && capabilities.desktop && hostName == "foundation") [
-      (pkgs.callPackage ../../programs/herdr-app { })
+      local.herdr-app
     ]
     ++ lib.optionals (stdenv.isLinux && capabilities.desktop && hostName == "andromeda") [
       gimp # Image editor; Andromeda only

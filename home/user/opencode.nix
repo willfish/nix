@@ -3,13 +3,13 @@
   lib,
   pkgs,
   hostName,
-  readSopsSecret,
   ...
 }:
 let
+  readSopsSecret = pkgs.local.read-sops-secret;
   llmMcps = import ./llm-mcps.nix { inherit config pkgs; };
   piModels = builtins.fromJSON (builtins.readFile ../config/pi/models.json);
-  adapt = lib.getExe (import ../../programs/opencode-adapt { pkgs = pkgs.buildPackages; });
+  adapt = lib.getExe pkgs.buildPackages.local.opencode-adapt;
   qwenBaseUrl =
     host: if hostName == host then "http://127.0.0.1:8081/v1" else piModels.providers.${host}.baseUrl;
   providerModel = model: {
@@ -172,8 +172,8 @@ let
 in
 {
   home.packages = [
-    pkgs.opencode2
-    pkgs.claude-code
+    pkgs.local.opencode
+    pkgs.local.claude-code
   ];
 
   home.file = {
@@ -197,7 +197,7 @@ in
           ${sopsExport "LOCAL_LLM_ANDROMEDA_API_KEY"}
         ''}
 
-        exec ${pkgs.opencode2}/bin/opencode2 "$@"
+        exec ${pkgs.local.opencode}/bin/opencode2 "$@"
       '';
     };
     ".config/opencode/cli.json".text = builtins.toJSON {

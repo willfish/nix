@@ -6,7 +6,7 @@
   ...
 }:
 let
-  tools = import ../../programs/darwin-deployment { inherit pkgs; };
+  tools = pkgs.local.darwin-deployment;
   appNames = builtins.attrNames homeConfiguration.dotfiles.darwinDaemons;
   logs = map (name: "/var/log/dotfiles/${name}.log") (
     appNames

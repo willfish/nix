@@ -9,7 +9,7 @@ let
   enabled = config.dotfiles.privateEnabled;
   isServer = pkgs.stdenv.isLinux && hostName == "terminus";
   isLocalClient = pkgs.stdenv.isLinux && config.dotfiles.capabilities.desktop;
-  package = import ../../programs/book-library { inherit pkgs; };
+  package = pkgs.local.book-library;
   root = "/srv/media/knowledge";
   essentials = "${config.xdg.dataHome}/book-library/essentials";
   maintain = pkgs.writeShellApplication {

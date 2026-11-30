@@ -167,7 +167,7 @@ let
       msgStickerOverlay = "#${p.base0D}60";
     };
 in
-(import ../../../programs/telegram-theme { inherit pkgs; }) {
+pkgs.local.telegram-theme {
   background = p.base00;
   palette =
     lib.concatStringsSep "\n" (lib.mapAttrsToList (name: value: "${name}: ${value};") colours) + "\n";

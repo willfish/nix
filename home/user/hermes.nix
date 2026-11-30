@@ -9,7 +9,7 @@ let
   isRelay = pkgs.stdenv.isDarwin && hostName == "relay";
   cfg = config.dotfiles.hermes;
   hermesHome = "${config.home.homeDirectory}/.hermes";
-  hermesTools = import ../../programs/hermes-config { inherit pkgs; };
+  hermesTools = pkgs.local.hermes-config;
 in
 {
   options.dotfiles.hermes.declarationFile = lib.mkOption {
@@ -32,14 +32,14 @@ in
       }
     ];
     home.packages = [
-      pkgs.hermes-agent
+      pkgs.local.hermes-agent
       hermesTools
     ];
     home.sessionVariables.HERMES_MANAGED = "home-manager";
-    home.file.".hermes/.runtime-revision".text = "${pkgs.hermes-agent.sourceRevision}\n";
+    home.file.".hermes/.runtime-revision".text = "${pkgs.local.hermes-agent.sourceRevision}\n";
     # Override the old imperative launcher, whose path precedes the Nix profile.
     # Home Manager backs up the original during the first migration.
-    home.file.".local/bin/hermes".source = "${pkgs.hermes-agent}/bin/hermes";
+    home.file.".local/bin/hermes".source = "${pkgs.local.hermes-agent}/bin/hermes";
     home.activation.preserveImperativeHermes = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
       launcher=${lib.escapeShellArg "${config.home.homeDirectory}/.local/bin/hermes"}
       if [ -f "$launcher" ] && [ ! -L "$launcher" ]; then

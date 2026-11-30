@@ -15,7 +15,7 @@
       {
         services.pilot-reviews = {
           enable = true;
-          piExecutable = "${pkgs.pi-coding-agent}/bin/pi";
+          piExecutable = "${pkgs.local.pi}/bin/pi";
           environmentSettingsFile =
             if hostName == "andromeda" then
               "${config.home.homeDirectory}/.config/pilot-reviews/automatic-environments.json"

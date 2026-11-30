@@ -19,7 +19,7 @@ fi
 
 root=$(cd "${1:-.}" && pwd)
 lock="$root/flake.lock"
-packages="$root/home/user/mcp-packages"
+packages="$root/packages/mcp"
 work=$(mktemp -d "${TMPDIR:-/tmp}/mcp-update.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 cp "$lock" "$work/flake.lock"

@@ -14,7 +14,7 @@ let
     "-o IdentitiesOnly=yes"
     "-o IdentityFile=${config.home.homeDirectory}/.ssh/id_ed25519"
   ];
-  gitBranches = import ../../programs/git-branches { inherit pkgs; };
+  gitBranches = pkgs.local.git-branches;
   gitWithWorktreeDirenv = pkgs.writeShellScriptBin "git" ''
     set -euo pipefail
 

@@ -9,7 +9,7 @@ let
   credentials =
     config.sops.secrets.GOOGLE_CALENDAR_ICAL.path
       or "${config.xdg.configHome}/sops-nix/secrets/GOOGLE_CALENDAR_ICAL";
-  agendaPackage = import ../../programs/daily-agenda { inherit pkgs; };
+  agendaPackage = pkgs.local.daily-agenda;
   agenda = pkgs.writeShellApplication {
     name = "daily-agenda";
     text = ''
@@ -17,7 +17,7 @@ let
       exec ${agendaPackage}/bin/daily-agenda "$@"
     '';
   };
-  workflowPackage = import ../../programs/daily-launcher { inherit pkgs; };
+  workflowPackage = pkgs.local.daily-launcher;
   workflow = pkgs.writeShellApplication {
     name = "daily-workflow";
     runtimeInputs = [
@@ -31,7 +31,7 @@ let
       exec ${workflowPackage}/bin/daily-workflow "$@"
     '';
   };
-  recapPackage = import ../../programs/standup-recap { inherit pkgs; };
+  recapPackage = pkgs.local.standup-recap;
   # Pi and the MCP wrappers live in ~/.local/bin and the profile, which a
   # systemd user unit does not inherit.
   recap = pkgs.writeShellApplication {
