@@ -1,6 +1,6 @@
 --- a/Main.qml
 +++ b/Main.qml
-@@ -311,6 +311,7 @@
+@@ -255,6 +255,7 @@
    function providerHasSubscription(p) {
      return (p.limits && p.limits.length > 0) || (p.accounts && p.accounts.length > 0)
        || !!p.balance || !!p.spend || p.tierLabel !== ""
@@ -8,7 +8,7 @@
    }
 
    // ----------------------------------------------------------------- order
-@@ -396,6 +397,7 @@
+@@ -446,6 +447,7 @@
        || numberValue(p.todaySessions) > 0 || (p.limits && p.limits.length > 0)
        || (p.accounts && p.accounts.length > 0) || !!p.balance || !!p.spend
        || (p.ready === true && p.tierLabel !== "")
@@ -16,7 +16,7 @@
    }
 
    // A prepaid agent's credit ledger. Like rate limits, the balance is
-@@ -443,6 +445,7 @@
+@@ -497,6 +499,7 @@
        providerName: String(record.name || record.id),
        ready: record.ready === true || synced,
        usageStatusText: String(record.usageStatusText || ""),
@@ -26,12 +26,12 @@
        // Rate limits and balances stay per-account and are never merged
 --- a/Panel.qml
 +++ b/Panel.qml
-@@ -2707,7 +2707,7 @@
+@@ -3961,7 +3961,7 @@
      Text {
        id: compactTitle
        textFormat: Text.PlainText
--      width: parent.width * 0.3
-+      width: Math.min(parent.width * 0.5, Math.max(parent.width * 0.3, implicitWidth + Style.space(12)))
+-      width: parent.width * root.labelColumnRatio
++      width: Math.min(parent.width * 0.5, Math.max(parent.width * root.labelColumnRatio, implicitWidth + Style.space(12)))
        anchors.verticalCenter: parent.verticalCenter
        text: compact.window ? root.windowDisplayTitle(compact.window.title) : ""
        color: root.foreground

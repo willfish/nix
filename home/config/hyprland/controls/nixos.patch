@@ -60,8 +60,9 @@ index 38a2979c..984a3481 100644
    visible: open || card.opacity > 0 || popoutSwitching
    color: "transparent"
    exclusionMode: ExclusionMode.Ignore
-@@ -147,6 +147,14 @@ PanelWindow {
+@@ -180,7 +180,15 @@ PanelWindow {
    mask: Region {
+     item: root.yielding ? card : null
      width: root.screenW
      height: root.screenH
 +    // The real Waybar receives clicks directly, including popup switching.
@@ -75,10 +76,10 @@ index 38a2979c..984a3481 100644
    }
 
    // Track every layout change between the bar's contentItem and the
-@@ -183,7 +191,8 @@ PanelWindow {
+@@ -199,7 +207,8 @@ PanelWindow {
    // below uses `barThickness` for the perpendicular axis instead of this y.
    readonly property point anchorScreenPos: {
-     anchorWatcher.transform  // reactive dependency
+     const _ = anchorWatcher.transform  // reactive dependency
 -    if (!anchorItem || !anchorWindow) return Qt.point(0, 0)
 +    if (!anchorWindow) return Qt.point(bar.externalAnchor.x - anchorW / 2,
 +                                      bar.externalAnchor.y - anchorH / 2)
@@ -194,20 +195,22 @@ index 87f160c1..59e60b7e 100644
      if (passwordSsid !== ssid) {
        passwordText = ""
        identityText = ""
-@@ -866,11 +860,8 @@ Panel {
+@@ -988,13 +982,8 @@ Panel {
    }
 
    function connectEnterprise(ssid, identity, passphrase) {
 -    runNetworkAction("connect", networkForSsid(ssid), function(network) {
--      enterpriseConnect.secret = passphrase
--      enterpriseConnect.command = ["bash", "-c", Model.enterpriseConnectScript, "nmcli-eap", ssid, identity]
--      enterpriseConnect.running = true
+-      runWifiCli(
+-        network.name || ssid,
+-        wifiConnectCommand(network.name || ssid, ["--identity", identity, "--password-stdin"]),
+-        passphrase
+-      )
 -    })
 +    cancelPasswordPrompt()
 +    setDns("Advanced settings")
    }
 
-   // Creates and activates the 802.1X profile (see Model.enterpriseConnectScript).
+   // Runs Wi-Fi connect/disconnect/forget actions through `omarchy-network-wifi`.
 @@ -1653,7 +1643,7 @@ Panel {
          spacing: Style.space(10)
 
