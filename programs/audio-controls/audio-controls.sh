@@ -15,7 +15,7 @@ if [[ ${1:-} == state ]]; then
   done <<<"$nodes" | jq -s '
     def group($class): [.[] | select(.class == $class)] |
       {count:length, volume:([.[].volume] | max // 0), muted:all(.muted),
-       mixed:(if length > 1 then (([.[].volume] | max) - ([.[].volume] | min) > 0.005) else false end)};
+        mixed:(if length > 1 then (([.[].volume] | max) - ([.[].volume] | min) > 0.005) else false end)};
     {output:group("Audio/Sink"), input:group("Audio/Source")}'
   exit 0
 fi

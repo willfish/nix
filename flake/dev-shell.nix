@@ -67,6 +67,8 @@
       };
     in
     {
+      checks.pre-commit = preCommitCheck;
+
       treefmt = {
         flakeCheck = false;
         projectRootFile = "flake.nix";
@@ -94,6 +96,7 @@
         packages = preCommitCheck.enabledPackages ++ [
           config.treefmt.build.wrapper
           pkgs.just
+          pkgs.jq
         ];
         inherit (preCommitCheck) shellHook;
       };

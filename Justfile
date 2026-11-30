@@ -124,21 +124,29 @@ status *ARGS:
     set -euo pipefail
     direnv exec . nix run .#upstream-status -- "$@"
 
-# Refresh inputs and dependency hashes, report drift, and build this host's home.
-update:
+# Evaluate every system and home, including the public reference home.
+check-configurations:
+    direnv exec . bash scripts/check-configurations --eval
+
+# Evaluate the fleet and build every configuration for this machine's platform.
+build-configurations:
+    direnv exec . bash scripts/check-configurations --build
+
+# Update named inputs, or all inputs when omitted, then validate native outputs.
+[positional-arguments]
+update *INPUTS:
     #!/usr/bin/env bash
     set -euo pipefail
-    host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
-    case "$host" in
-      andromeda|foundation|terminus|relay) configuration="william@$host" ;;
-      *) echo "No owner Home Manager configuration for $host" >&2; exit 1 ;;
-    esac
-    direnv exec . nix flake update
-    direnv exec . nix run .#mcp-update -- .
+    if (( $# )); then
+      direnv exec . nix flake update "$@"
+    else
+      direnv exec . nix flake update
+      direnv exec . nix run .#mcp-update -- .
+    fi
     just refresh-dependency-hashes
     direnv exec . nix run .#upstream-status -- .
-    direnv exec . nix build --no-link ".#homeConfigurations.\"$configuration\".activationPackage"
-    echo "Build passed. Rebase any patch a future bump breaks, then run hmswitch."
+    just build-configurations
+    echo "Native builds passed. Build the other platform before fleet deployment, then activate explicitly."
 
 # Refresh known dependency caches for the current lock without updating inputs.
 refresh-dependency-hashes:

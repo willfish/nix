@@ -62,19 +62,20 @@ journalctl -u zfs-scrub.service --since "90 days ago" --no-pager
 ## Update inputs and dependency hashes
 
 From a managed host, run `just update` for a full update. It refreshes
-`flake.lock`, MCP releases and known dependency hashes, then builds the current
-host's home without activation. Use `just status` to check upstream drift
-without updating.
+`flake.lock`, MCP releases and known dependency hashes, evaluates every system
+and home, then builds all configurations for the native platform without
+activation. Run `just build-configurations` on the other platform before
+fleet-wide deployment. Use `just status` to check upstream drift without updating.
 
-To bump one flake input and refresh the dependency hashes separately:
+To bump one flake input, refresh dependency hashes, and validate:
 
 ```bash
-direnv exec . nix flake update opencode-source
-just refresh-dependency-hashes
-direnv exec . nix build --no-link .#opencode
+just update opencode-source
 ```
 
-Git source revisions and their `narHash` belong in `flake.lock`. The
+See [flake input policy](flake-input-policy.md) for update groups, independent
+pins, and validation commands. Git source revisions and their `narHash` belong
+in `flake.lock`. The
 [hash refresher](../scripts/refresh-dependency-hashes.sh) updates the known local
 dependency caches for the current lock, including OpenCode's Bun cache on
 x86_64 Linux. Review the lockfile and derivation diffs, resolve any failed

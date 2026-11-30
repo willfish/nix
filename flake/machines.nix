@@ -34,13 +34,27 @@ let
     inputs.nix-index-database.homeModules.default
     sops-nix.homeManagerModules.sops
   ];
-  linuxOwnerHomeDirectory = "/home/william";
-  relayHomeDirectory = "/Users/william";
-  ownerHomes = {
-    andromeda = ../machines/andromeda/home.nix;
-    foundation = ../machines/foundation/home.nix;
-    terminus = ../machines/terminus/home.nix;
-    relay = ../machines/relay/home.nix;
+  hosts = {
+    andromeda = {
+      system = linux;
+      homeDirectory = "/home/william";
+      homeModule = ../machines/andromeda/home.nix;
+    };
+    foundation = {
+      system = linux;
+      homeDirectory = "/home/william";
+      homeModule = ../machines/foundation/home.nix;
+    };
+    terminus = {
+      system = linux;
+      homeDirectory = "/home/william";
+      homeModule = ../machines/terminus/home.nix;
+    };
+    relay = {
+      system = darwin;
+      homeDirectory = "/Users/william";
+      homeModule = ../machines/relay/home.nix;
+    };
   };
   mkHome =
     {
@@ -54,17 +68,18 @@ let
     }:
     let
       isOwnerRelay = privateEnabled && hostName == "relay";
-      ownerSystem = if isOwnerRelay then darwin else linux;
-      ownerHomeDirectory = if isOwnerRelay then relayHomeDirectory else linuxOwnerHomeDirectory;
+      host = hosts.${hostName};
+      ownerSystem = host.system;
+      ownerHomeDirectory = host.homeDirectory;
       ownerIdentityMatches =
         system == ownerSystem && username == "william" && homeDirectory == ownerHomeDirectory;
       # The Relay system carries this exact home generation.
-      relayHomeMatches = sourceDirectory == "${relayHomeDirectory}/.dotfiles" && modules == [ ];
-      composition = if privateEnabled then ownerHomes.${hostName} else ../machines/public-laptop/home.nix;
+      relayHomeMatches = sourceDirectory == "${hosts.relay.homeDirectory}/.dotfiles" && modules == [ ];
+      composition = if privateEnabled then host.homeModule else ../machines/public-laptop/home.nix;
     in
     if !privateEnabled && system != linux then
       throw "The public laptop home is supported only on ${linux} (requested ${system})."
-    else if privateEnabled && (hostName == null || !builtins.hasAttr hostName ownerHomes) then
+    else if privateEnabled && (hostName == null || !builtins.hasAttr hostName hosts) then
       throw "No named owner home for ${
         if hostName == null then "an unspecified host" else "'${hostName}'"
       }. Use the public laptop home on ${linux} (install-home --public)."
@@ -97,8 +112,7 @@ let
       inherit hostName;
       username = "william";
       privateEnabled = true;
-      system = if hostName == "relay" then darwin else linux;
-      homeDirectory = if hostName == "relay" then relayHomeDirectory else linuxOwnerHomeDirectory;
+      inherit (hosts.${hostName}) system homeDirectory;
     };
   linuxModules = [
     sops-nix.nixosModules.sops
@@ -113,20 +127,42 @@ let
 in
 {
   flake = {
-    lib = { inherit mkHome; };
+    lib = {
+      inherit mkHome hosts;
+      # Exact derivation targets for evaluation everywhere and native builds.
+      configurationTargets =
+        lib.mapAttrsToList (name: host: {
+          inherit (host) system;
+          attr = "homeConfigurations.\"william@${name}\".activationPackage";
+        }) hosts
+        ++ lib.mapAttrsToList (name: host: {
+          inherit (host) system;
+          attr = "nixosConfigurations.${name}.config.system.build.toplevel";
+        }) (lib.filterAttrs (_: host: host.system == linux) hosts)
+        ++ [
+          {
+            system = darwin;
+            attr = "darwinConfigurations.relay.system";
+          }
+          {
+            system = linux;
+            attr = "homeConfigurations.laptop.activationPackage";
+          }
+        ];
+    };
 
     nixosConfigurations = {
       andromeda = lib.nixosSystem {
-        system = linux;
+        system = hosts.andromeda.system;
         modules = linuxModules ++ [ ../machines/andromeda/system.nix ];
       };
       foundation = lib.nixosSystem {
-        system = linux;
+        system = hosts.foundation.system;
         modules = linuxModules ++ [ ../machines/foundation/system.nix ];
         specialArgs = { inherit (inputs) nixos-hardware; };
       };
       terminus = lib.nixosSystem {
-        system = linux;
+        system = hosts.terminus.system;
         specialArgs.immichPkgs = inputs.nixpkgs-unstable.legacyPackages.${linux};
         modules = linuxModules ++ [
           agent-bus.nixosModules.default
@@ -148,16 +184,14 @@ in
       ];
     };
 
-    homeConfigurations = {
-      "william@andromeda" = ownerHome "andromeda";
-      "william@foundation" = ownerHome "foundation";
-      "william@terminus" = ownerHome "terminus";
-      "william@relay" = ownerHome "relay";
-      # Reference home; the public installer supplies the actual identity.
-      laptop = mkHome {
-        username = "laptop";
-        homeDirectory = "/home/laptop";
+    homeConfigurations =
+      lib.mapAttrs' (name: _: lib.nameValuePair "william@${name}" (ownerHome name)) hosts
+      // {
+        # Reference home; the public installer supplies the actual identity.
+        laptop = mkHome {
+          username = "laptop";
+          homeDirectory = "/home/laptop";
+        };
       };
-    };
   };
 }

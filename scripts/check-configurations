@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode=${1:---eval}
+if [[ $# -gt 1 || ( $mode != --eval && $mode != --build ) ]]; then
+  echo 'usage: check-configurations [--eval|--build]' >&2
+  exit 64
+fi
+
+# Evaluate all platforms first. Builds are restricted to the native platform.
+targets=$(nix eval --json .#lib.configurationTargets)
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
+builds=()
+while IFS=$'\t' read -r platform attr; do
+  printf 'Evaluating %s\n' "$attr"
+  nix eval --raw ".#$attr.drvPath"
+  printf '\n'
+  if [[ $platform == "$system" ]]; then
+    builds+=(".#$attr")
+  fi
+done < <(jq -r '.[] | [.system, .attr] | @tsv' <<<"$targets")
+
+if [[ $mode == --build ]]; then
+  if [[ ${#builds[@]} == 0 ]]; then
+    printf 'No configurations support native builds on %s\n' "$system" >&2
+    exit 1
+  fi
+  nix build --no-link "${builds[@]}"
+fi
