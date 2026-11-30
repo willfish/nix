@@ -145,11 +145,11 @@
     },
     "brave-nixpkgs": {
       "locked": {
-        "lastModified": 1795666096,
-        "narHash": "sha256-TksAjmywxKixlb/uZ6o3qOQiYpeGPv7AM69Hn2IeUVM=",
+        "lastModified": 1796028001,
+        "narHash": "sha256-/X7iFdy7PggWEsU40olKGzacOjfmUk6ngVFkkN680aI=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "af0c6570b56cf852264dd82d663645b35339f4c3",
+        "rev": "9d9a7608b727c25404d24d8202b74c7207bf414f",
         "type": "github"
       },
       "original": {
@@ -164,7 +164,7 @@
       "locked": {
         "narHash": "sha256-5HrbrPB3WljZTXfIxoadebIGoWc9wYOtBUexgBE5MVY=",
         "type": "file",
-        "url": "https://registry.npmjs.org/@brave/brave-search-mcp-server/2.2.0"
+        "url": "https://registry.npmjs.org/@brave/brave-search-mcp-server/latest"
       },
       "original": {
         "type": "file",
@@ -731,11 +731,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1795663188,
-        "narHash": "sha256-j1S8p6N1lAu0Ab4csCu3JmSDS1xzPc5nlUqFUcjMNBg=",
+        "lastModified": 1796023183,
+        "narHash": "sha256-ztHGYLB6srW8YYeEIFwNIkO5GxJb9gZnSoTh1c2t6d4=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "a8e2ca87ef6a622821d175555d320e196cac2d34",
+        "rev": "e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd",
         "type": "github"
       },
       "original": {
@@ -846,11 +846,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795345257,
-        "narHash": "sha256-p1dA8lUFQTLJfDI2gaTZQ+CcMKw3nxvyHNbwpVMy2rY=",
+        "lastModified": 1796022594,
+        "narHash": "sha256-Qe8pt4CGwko+PM9q69RPUXo2SzxUH7IRA0hUMj6rzn4=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "905f3e6f1e78165e79457c0bbe7ec4b885a5fce1",
+        "rev": "dc814325a5da6712f1eaa5f99cfa5f9ce4aa3cb5",
         "type": "github"
       },
       "original": {
@@ -864,11 +864,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1795549782,
-        "narHash": "sha256-0mlYwyAv7lUDD6HBgPMqBXjMcIfIZBsLryNnkspeIGs=",
+        "lastModified": 1795958226,
+        "narHash": "sha256-cwreYPsXjb0jPbE1BJAugOc+xXi4UfH6U3WLJJ3NBdU=",
         "owner": "NixOS",
         "repo": "nixos-hardware",
-        "rev": "97a30ee0974b815496bec7b136af6b945bd65aef",
+        "rev": "ea392e95934155edf72f1caece1d6ba4d05cbcbb",
         "type": "github"
       },
       "original": {
@@ -923,11 +923,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1795234589,
-        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+        "lastModified": 1795911899,
+        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
         "type": "github"
       },
       "original": {
@@ -971,11 +971,11 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1795249095,
-        "narHash": "sha256-8JDgyVvWUZg5m9hNlL8Ge9aT647ng3Ukc8NPMiKNTPQ=",
+        "lastModified": 1795959198,
+        "narHash": "sha256-HunDlGCH5bjca3BHwRWYAEysLtHazGhqteeKXWH04Pk=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "93a9ed0a866099a230ed5146a5bb7d16fd5c9b14",
+        "rev": "d9479961b0aad699cf4ab2f6b5b4d8751dabeaea",
         "type": "github"
       },
       "original": {
@@ -1000,11 +1000,11 @@
     },
     "nixpkgs_6": {
       "locked": {
-        "lastModified": 1795370043,
-        "narHash": "sha256-s/0jq8usZtLVOolYBwmyUmd3JsfAu7w3FU+a0dgMqSY=",
+        "lastModified": 1795963614,
+        "narHash": "sha256-n1a5xx+EsopmJXtW7iCKm/ZdWxndx4FJT8ZFpGbvkXo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "0dc498bfe49baeb18b0f9891e800b53bb2603193",
+        "rev": "9aa1957a97793db1ac0df0b9f6a9d1da286a24f9",
         "type": "github"
       },
       "original": {
@@ -1111,11 +1111,11 @@
     "omarchy": {
       "flake": false,
       "locked": {
-        "lastModified": 1795644557,
-        "narHash": "sha256-AmuL/uLcwBBSFeusy2Ywonb1Cz/tYbN6AZ/XonvUBuc=",
+        "lastModified": 1796029770,
+        "narHash": "sha256-kPS7/jsWSN7nFkaut1GOoTwv9Blgx9beU2NO6ZCR408=",
         "owner": "basecamp",
         "repo": "omarchy",
-        "rev": "f989b43e91ab16ce3675bd1ec5535e093e907ce0",
+        "rev": "7cbb69e093fce7712807bb9ddf736f9855fb3b76",
         "type": "github"
       },
       "original": {
@@ -1188,890 +1188,6 @@
         "type": "github"
       }
     },
-    "omarchy-theme-aetheria": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1786992572,
-        "narHash": "sha256-qCaRww1GCtMaLz7UA+tEK/OEZUVpes1dlSs42WhhMeg=",
-        "ref": "refs/heads/omarchy-aetheria-theme",
-        "rev": "dcf698e2a16226b8ec8b5a70fe8b1fd153daf0d7",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/JJDizz1L/aetheria"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/JJDizz1L/aetheria"
-      }
-    },
-    "omarchy-theme-arc-blueberry": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787483974,
-        "narHash": "sha256-PKRong9R7LagqpIYjBiE8sW6vdpb6JQ5I1eHRinWNrk=",
-        "ref": "refs/heads/main",
-        "rev": "56c0679f161ef7198ba089d070dd8cad0bad5b87",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/vale-c/omarchy-arc-blueberry"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/vale-c/omarchy-arc-blueberry"
-      }
-    },
-    "omarchy-theme-archwave": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1769229267,
-        "narHash": "sha256-QWYQyp0y7PLQi58GTiGn+6SDAgZkeY37pu1h+cyGPr4=",
-        "ref": "refs/heads/main",
-        "rev": "b3e6b814989dc5dd58b25bc4c73667b4827bcb4c",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/davidguttman/archwave"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/davidguttman/archwave"
-      }
-    },
-    "omarchy-theme-artzen": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1762925603,
-        "narHash": "sha256-JLM5MegrZFNf3DApC1bd6KSv84GtL2xV4mO3hYcOQW4=",
-        "ref": "refs/heads/main",
-        "rev": "d4255350a0ca7acd3f681b5da49e46bd15f41b9a",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahfizhabib/omarchy-artzen-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahfizhabib/omarchy-artzen-theme"
-      }
-    },
-    "omarchy-theme-atelier": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1779468549,
-        "narHash": "sha256-QyzlWRcVYbEIOXPeKPAvhXhQRPN95UGhEEMl7JTf1N8=",
-        "ref": "refs/heads/main",
-        "rev": "4f68facf7a763aa5ab7fe02867e6b30536428908",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/atif-1402/omarchy-atelier-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/atif-1402/omarchy-atelier-theme"
-      }
-    },
-    "omarchy-theme-aura": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091652,
-        "narHash": "sha256-Eg54OYLD6fEz6wkEApgYy3NXX0pPoDCAbimwrd7siEQ=",
-        "ref": "refs/heads/main",
-        "rev": "f63d3dbffe844886be1e0fa555d2ddc16b5fa366",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-aura-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-aura-theme"
-      }
-    },
-    "omarchy-theme-azure-glow": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1754996068,
-        "narHash": "sha256-b1HKoxzBIyAVwxtzpCxBoTJOs/oX6zSg2LmIOgvdMd0=",
-        "ref": "refs/heads/main",
-        "rev": "72992693e04c303d1fb76fddb43eaeaba86572bf",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Hydradevx/omarchy-azure-glow-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Hydradevx/omarchy-azure-glow-theme"
-      }
-    },
-    "omarchy-theme-black-sand": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787910467,
-        "narHash": "sha256-EEbeM4Sewk+IG0W12eX8zQ1WWmqfAgUgamxbWavNLIA=",
-        "ref": "refs/heads/master",
-        "rev": "d4b77e86095160ea091209524442285f254e3ea8",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/pkovzz/omarchy-black-sand-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/pkovzz/omarchy-black-sand-theme"
-      }
-    },
-    "omarchy-theme-crimson-gold": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1789260613,
-        "narHash": "sha256-3TSuFZ4kgrBFntPlVzu5WUzdhQj3xnJXU084zxtql2w=",
-        "ref": "refs/heads/main",
-        "rev": "e0829993b3543207ea7fc74282685794378b0dda",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/knappkevin/omarchy-crimson-gold-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/knappkevin/omarchy-crimson-gold-theme"
-      }
-    },
-    "omarchy-theme-dos-moos": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791198099,
-        "narHash": "sha256-KLl3mz5EiJba/HkK+BTKWdBiGo6smV8kYLUAHfh/FiE=",
-        "ref": "refs/heads/main",
-        "rev": "5c608a4249a09a828bbac0054cabe5e19ec0d9dd",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-dos-moos-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-dos-moos-theme"
-      }
-    },
-    "omarchy-theme-event-horizon": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1786519781,
-        "narHash": "sha256-argu53N/W6UZqcICul7SHVGMxHkCIFPYpAl+Szy2vuk=",
-        "ref": "refs/heads/master",
-        "rev": "3e306a897442da05c147f32ac98cf9e7896294ae",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-event-horizon-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-event-horizon-theme"
-      }
-    },
-    "omarchy-theme-evergarden": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1779904521,
-        "narHash": "sha256-M02vFDpcOrgkjLUDIvf3D1hZiS+PpC8ZKly5sRtE16o=",
-        "ref": "refs/heads/master",
-        "rev": "1e5196cf9167e74c3a4fafb5be964cb15a3dc299",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/celsobenedetti/omarchy-evergarden"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/celsobenedetti/omarchy-evergarden"
-      }
-    },
-    "omarchy-theme-fireside": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091652,
-        "narHash": "sha256-NmZov1aAdYPT4IPEZQVDs3p36VYatvL1cT5naFYHoA4=",
-        "ref": "refs/heads/main",
-        "rev": "d392f4cb697501388bd896300b5575ce5a461e65",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-fireside-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-fireside-theme"
-      }
-    },
-    "omarchy-theme-flat-dracula": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1790004310,
-        "narHash": "sha256-PmdE8Bx7K0UgtcnUTm4C+HsdQUM3HgjdRlEweSk5X8Y=",
-        "ref": "refs/heads/master",
-        "rev": "9c32902e6d7846e75aad7127727090b970895ae6",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-flat-dracula-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-flat-dracula-theme"
-      }
-    },
-    "omarchy-theme-forest-green": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1767337637,
-        "narHash": "sha256-uXNjJCIFxddQ3WS6Ckuu95x2G8r3JbYXAtRfcYZ9LZ0=",
-        "ref": "refs/heads/main",
-        "rev": "b17f9fef702c6e51fb60599bf7df55099c97b1d0",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/abhijeet-swami/omarchy-forest-green-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/abhijeet-swami/omarchy-forest-green-theme"
-      }
-    },
-    "omarchy-theme-frost": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091651,
-        "narHash": "sha256-OHdhH45KvOjdtIsCJHaPtVvsWbggd5Q6ue/NIQ3gKGM=",
-        "ref": "refs/heads/main",
-        "rev": "f702a288630c2c740101e6c677ed4c325a598df2",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-frost-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-frost-theme"
-      }
-    },
-    "omarchy-theme-futurism": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091653,
-        "narHash": "sha256-Vd2RrqeLU0Qc8EvSU4IFjKn8UJnn9Zartv6UgLeAESc=",
-        "ref": "refs/heads/main",
-        "rev": "e60be451d92565da43bd7976c488af3e983370bc",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-futurism-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-futurism-theme"
-      }
-    },
-    "omarchy-theme-futurist": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787193425,
-        "narHash": "sha256-uxM9vHBeNUO2FIItwXrYtgyzfrKXfia6kCeXHEoMb2o=",
-        "ref": "refs/heads/master",
-        "rev": "8cd246945344c350d23ee8189a3004a2b2a5bf9d",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/benwillems/omarchy-futurist-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/benwillems/omarchy-futurist-theme"
-      }
-    },
-    "omarchy-theme-gold-rush": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1789673573,
-        "narHash": "sha256-snYPEhv4TnLv+tyYHsgCK7pty8DiYHkWYndZ/OZaBtY=",
-        "ref": "refs/heads/main",
-        "rev": "157d3a1a67b924abafbd65d4dcbdc070b04c8ef7",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahayvr/omarchy-gold-rush-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahayvr/omarchy-gold-rush-theme"
-      }
-    },
-    "omarchy-theme-greek-noir": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791198176,
-        "narHash": "sha256-oQ9VrtYTl0BBZsGijwIaw6vYZT83pGjdh2O0yWiJJT4=",
-        "ref": "refs/heads/main",
-        "rev": "50152bb8392fae480950e2dae33b10c91035dc56",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-greek-noir-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-greek-noir-theme"
-      }
-    },
-    "omarchy-theme-gruvbox-material": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788148135,
-        "narHash": "sha256-H8zOCIVB+keS/jkGrc5wUUy5Ecw0hi3gbmYWhsgFA5I=",
-        "ref": "refs/heads/main",
-        "rev": "1bcf7f9339ce99fc7a93e1757da66d8ac7c5d47d",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/curbol/omarchy-gruvbox-material"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/curbol/omarchy-gruvbox-material"
-      }
-    },
-    "omarchy-theme-hinterlands": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1782057182,
-        "narHash": "sha256-pXTTklZVj0VZ/pT4dVLxh7E5FR8DmJ/EFS6TTb9mVAI=",
-        "ref": "refs/heads/master",
-        "rev": "24f8759e7e52a2d953383b59241c256ea8138160",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-hinterlands-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-hinterlands-theme"
-      }
-    },
-    "omarchy-theme-japan-night": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795521400,
-        "narHash": "sha256-Rx3YdCzB7rAC+glFsHWfSqJXWwri95vKn+b73pOe2sw=",
-        "ref": "refs/heads/main",
-        "rev": "ec537318c944e4931f187cf1b8ad1448cb1ff994",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/devgtv/omarchy-japan-night-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/devgtv/omarchy-japan-night-theme"
-      }
-    },
-    "omarchy-theme-lamplight": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1789352056,
-        "narHash": "sha256-zYjZwrlViFPF8GkKvtDJuNVPVbyblrdNC0eSkgbte+I=",
-        "ref": "refs/heads/main",
-        "rev": "64d6fdbce3c4d3c3e6ae8bf7b67fd9326416c556",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/thisisgm/omarchy-lamplight-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/thisisgm/omarchy-lamplight-theme"
-      }
-    },
-    "omarchy-theme-mars": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1761401348,
-        "narHash": "sha256-6aPbfY4dXmlqRx2W/rohK5NMFZljV1Z2PmfF862XLxY=",
-        "ref": "refs/heads/master",
-        "rev": "255a8cb5331fc41cc9f976c643dbe5f9db38f4fd",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/steve-lohmeyer/omarchy-mars-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/steve-lohmeyer/omarchy-mars-theme"
-      }
-    },
-    "omarchy-theme-midnight": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1794274941,
-        "narHash": "sha256-R0y22CWpcaGKxAlA5Ama5eVMKuuw1Zm4YJwMavJT1No=",
-        "ref": "refs/heads/master",
-        "rev": "bad22920b5b0938ac2850072e7280c55350013e3",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/JaxonWright/omarchy-midnight-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/JaxonWright/omarchy-midnight-theme"
-      }
-    },
-    "omarchy-theme-nagai-poolside": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1758574197,
-        "narHash": "sha256-icvZA2NqnIQ2JuEiw0+A4uUBoC204HEhuM5RhuhteSA=",
-        "ref": "refs/heads/main",
-        "rev": "37b9f95e26fd3e1152bfee2a8766328bdb5eb13a",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/somerocketeer/omarchy-nagai-poolside-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/somerocketeer/omarchy-nagai-poolside-theme"
-      }
-    },
-    "omarchy-theme-neon-dusk": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787952962,
-        "narHash": "sha256-o/Z9W00Z81CL9675apWFdVHt7HL8KoiibwYiIDeGIao=",
-        "ref": "refs/heads/main",
-        "rev": "4817b64fa54af20d1cc98abdd18c80c67f1801d5",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/daniel-felipe/omarchy-neon-dusk-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/daniel-felipe/omarchy-neon-dusk-theme"
-      }
-    },
-    "omarchy-theme-oligarchy": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787842729,
-        "narHash": "sha256-WIVL/DZGOBLhiZZq32JMd9fX4H0w7LC68JBhUStASqc=",
-        "ref": "refs/heads/main",
-        "rev": "0ac0d3b70dea13454bae6ecfd86744a0c499da9d",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/EF-Code/omarchy-oligarchy-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/EF-Code/omarchy-oligarchy-theme"
-      }
-    },
-    "omarchy-theme-one-dark": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787865171,
-        "narHash": "sha256-uFK0MlzzSZqWGabm4AOtk8zvitn5R8ktizxELVb6ep0=",
-        "ref": "refs/heads/master",
-        "rev": "a21d0775fc72a71147e8b626cc8530b87eb65bea",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/joaopinto15/omarchy-one-dark-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/joaopinto15/omarchy-one-dark-theme"
-      }
-    },
-    "omarchy-theme-one-dark-pro": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787365754,
-        "narHash": "sha256-ueTFFPZ4BUxNXgXdWeb1b6IITuUIFJENIlL41ZcP/v0=",
-        "ref": "refs/heads/main",
-        "rev": "0874b66bf30f4525442f55fc88a443ce56a7decf",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/sc0ttman/omarchy-one-dark-pro-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/sc0ttman/omarchy-one-dark-pro-theme"
-      }
-    },
-    "omarchy-theme-oxo-carbon": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791361613,
-        "narHash": "sha256-DV4Or3RmxEPJwMe2Y93GpAZEjoSzok2qq0ldaQDT30M=",
-        "ref": "refs/heads/main",
-        "rev": "0fe21c279bcdec7dc80b403b32123ee7e124fab8",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-oxocarbon-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-oxocarbon-theme"
-      }
-    },
-    "omarchy-theme-periphery": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787936403,
-        "narHash": "sha256-7pHUJaJ3X1G4yIZEY3O+OURwkiGPeYo9cei2uE7TU5E=",
-        "ref": "refs/heads/main",
-        "rev": "44d17f5289fd2213e59f1d879f9f4bc83d9bcedf",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-periphery-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-periphery-theme"
-      }
-    },
-    "omarchy-theme-pina": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091654,
-        "narHash": "sha256-PHCTL9XCl520CJlqUUjk1JJRm1Kira6bXUKpOUOV4xk=",
-        "ref": "refs/heads/main",
-        "rev": "1a65543445d76ecc52a4a83b9b35be8c90a97ad0",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-pina-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-pina-theme"
-      }
-    },
-    "omarchy-theme-pulsar": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091654,
-        "narHash": "sha256-i3AD4mBYo7+Q0/a72w4jcZntnfe7KvWo+JNP4KC7ve4=",
-        "ref": "refs/heads/main",
-        "rev": "b9af6225b5fb5731b9634d1a94cfa2fb06a3b5c9",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-pulsar-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-pulsar-theme"
-      }
-    },
-    "omarchy-theme-rainy-night": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1779469085,
-        "narHash": "sha256-48GlNYKpDyBM15mXkq+A8JiiPYZXAEp9oGnVxgIJ6k0=",
-        "ref": "refs/heads/main",
-        "rev": "03fdd3f8552ca443c70d2e3d2b698ddd2ad785ec",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/atif-1402/omarchy-rainynight-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/atif-1402/omarchy-rainynight-theme"
-      }
-    },
-    "omarchy-theme-retropc": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1763799683,
-        "narHash": "sha256-vql91RQ5WdTKMq6V4f1H2s1ljawmjfi1MQitKOP3C+w=",
-        "ref": "refs/heads/main",
-        "rev": "9cfab92e2b708dc6a4afca3f144b8f1c011ab379",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/rondilley/omarchy-retropc-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/rondilley/omarchy-retropc-theme"
-      }
-    },
-    "omarchy-theme-rose-of-dune": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791208100,
-        "narHash": "sha256-QbtPgmGAOHUsSVh0/asJUOsKOQltC9vzEkFcOR7SlpI=",
-        "ref": "refs/heads/main",
-        "rev": "d53c6ac4fae4eba465fadbebf8b6b43bbf4f1739",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-roseofdune-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-roseofdune-theme"
-      }
-    },
-    "omarchy-theme-sakura": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091653,
-        "narHash": "sha256-BwDFweva7PL1fDxGdU/XcN6NNM0shUm1NW/1GRzLMHo=",
-        "ref": "refs/heads/main",
-        "rev": "dfeae9b8d245af05e16cf8bf3b89b743c94573d3",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-sakura-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-sakura-theme"
-      }
-    },
-    "omarchy-theme-sakura-mochi": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1786766441,
-        "narHash": "sha256-gqaNqvSArJ7LnrwmG0BJmNm8ZMkudJoiieXmurGZHiU=",
-        "ref": "refs/heads/master",
-        "rev": "a64fd93e43838366eab7884db6c49721e4d0d27c",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-sakura-mochi-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/OldJobobo/omarchy-sakura-mochi-theme"
-      }
-    },
-    "omarchy-theme-snow": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788091653,
-        "narHash": "sha256-yR5tBIYo+P7TJXhan/lAt4i3xQnDxa3CT8Z5r8tBKPs=",
-        "ref": "refs/heads/main",
-        "rev": "bfccca5bda969bc619af9db9f37da91e9fd52947",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-snow-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/bjarneo/omarchy-snow-theme"
-      }
-    },
-    "omarchy-theme-starry-night": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787616408,
-        "narHash": "sha256-F7jmxq3Ntfpv5egrNZSYDWlU98fXAiVWk0a7TBqo91Q=",
-        "ref": "refs/heads/main",
-        "rev": "025b35a68d65ba8deeff7d3a63681e3ccf25fc3a",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/juangalt/omarchy-starry-night-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/juangalt/omarchy-starry-night-theme"
-      }
-    },
-    "omarchy-theme-starsend": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787936405,
-        "narHash": "sha256-Rr4PhwCTsltXCMgDwrVedX1YI1EilM3NF9Y6OMLApgw=",
-        "ref": "refs/heads/main",
-        "rev": "3fe4b3a0148b1cd65b772aa96c93578c1efd67ec",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-starsend-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-starsend-theme"
-      }
-    },
-    "omarchy-theme-sunset-drive": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1771747383,
-        "narHash": "sha256-oL49bERDpGds6vsD5EtZaSA590iFxXw34LZhG8x9c78=",
-        "ref": "refs/heads/main",
-        "rev": "1e6804ed91d531c23fb7487b65db81bb5818c485",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahayvr/omarchy-sunset-drive-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/tahayvr/omarchy-sunset-drive-theme"
-      }
-    },
-    "omarchy-theme-temerald": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1768575827,
-        "narHash": "sha256-zZ2kOj3jDqzsAVswORmwTBHFym7NP+6Gd0Vs7XTx160=",
-        "ref": "refs/heads/main",
-        "rev": "d3c12b1881058860fede00ccf9f222f86dd94f6f",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Ahmad-Mtr/omarchy-temerald-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Ahmad-Mtr/omarchy-temerald-theme"
-      }
-    },
-    "omarchy-theme-terminus": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787936408,
-        "narHash": "sha256-eAFpQnuU1imH0C0hV/dbh6X8mrSNbJJ1cKKsRbETE4I=",
-        "ref": "refs/heads/main",
-        "rev": "097faba47b7bae83be4bd2b13478359df70f5f6d",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-terminus-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-terminus-theme"
-      }
-    },
-    "omarchy-theme-van-gogh": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795526298,
-        "narHash": "sha256-ZPTRVd1loGSAfu+TzJ1mXbuWXO3OaNf88bbOdKaXlkU=",
-        "ref": "refs/heads/main",
-        "rev": "dfe949db60d4e0e905ef03234ebcd2f9051ffb4a",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Nirmal314/omarchy-van-gogh-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/Nirmal314/omarchy-van-gogh-theme"
-      }
-    },
-    "omarchy-theme-vault": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787936410,
-        "narHash": "sha256-Z8B/MhBihkP8cRaqCVklfqcGajZneBMeJUXV3gValqE=",
-        "ref": "refs/heads/main",
-        "rev": "8c4c10d4969e4aaa329508be17602ab0a4f736c5",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-vault-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/r-bart/omarchy-vault-theme"
-      }
-    },
-    "omarchy-theme-venice-from-above": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787840686,
-        "narHash": "sha256-xICGf6WMRd5ZMNS3X+XP9X/woMuh/g2DRBwnF2HZrso=",
-        "ref": "refs/heads/main",
-        "rev": "f19b64add63932b855d9b3b4cd2cb8e46f16fdb3",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/mattbbia/venice-from-above-omarchy"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/mattbbia/venice-from-above-omarchy"
-      }
-    },
-    "omarchy-theme-vesper": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1763800347,
-        "narHash": "sha256-HoNTh9Wje/Hj+Tw8oDv3z338qThrW6wbc9/QVRHIxhE=",
-        "ref": "refs/heads/main",
-        "rev": "427bb540bdba152cd48f7f1e4274f96a11cd591e",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/thmoee/omarchy-vesper-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/thmoee/omarchy-vesper-theme"
-      }
-    },
-    "omarchy-theme-vulkanite": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787836874,
-        "narHash": "sha256-WDTVN9TCUtkms+sqFfym9Qio5qeE4ZZcOcPb1jEO5bk=",
-        "ref": "refs/heads/main",
-        "rev": "8383b5cb1d451d3b76d60445b2f8f00b1d2a702a",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/kyerpotts/omarchy-vulkanite-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/kyerpotts/omarchy-vulkanite-theme"
-      }
-    },
-    "omarchy-theme-white-gold": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1791361617,
-        "narHash": "sha256-gwpkMna9C50pKqruChvl+dTzTyvWf3hovhtjE2ZZEw8=",
-        "ref": "refs/heads/main",
-        "rev": "9c1be0b98adeef7d7677bf45d81dbdbf886c391b",
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-whitegold-theme"
-      },
-      "original": {
-        "shallow": true,
-        "type": "git",
-        "url": "https://github.com/HANCORE-linux/omarchy-whitegold-theme"
-      }
-    },
     "omarchy-weather-source": {
       "flake": false,
       "locked": {
@@ -2091,11 +1207,11 @@
     "opencode-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1795668699,
-        "narHash": "sha256-Vtp9sNal0D2SGNeUOMDXXuRAKf1DcbUMPHPYDpYSN2o=",
+        "lastModified": 1796029380,
+        "narHash": "sha256-wPYETGfgQ1nsxoJww64JQqspZxw5+0u2uxYF1gjTrRg=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "44344bd22d37da2dd6098e8d4b8b0236a3e143e0",
+        "rev": "9268e29823012e527d1b5ed98e3201cbedaafb4c",
         "type": "github"
       },
       "original": {
@@ -2183,11 +1299,11 @@
     "pi-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1795660806,
-        "narHash": "sha256-VHxPg2NHiUXf/5d37UP81Yw92VQEptc1du6qAwkJuCI=",
+        "lastModified": 1796029326,
+        "narHash": "sha256-7ifpzFlqXAtF8Ijiurk9l6X6/kywK07C2c/WdFh89X4=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "db79712854e5154f48f10564c3f235abadfcefdc",
+        "rev": "7bfc177169bcebbdf0145eee020cd803f516d64f",
         "type": "github"
       },
       "original": {
@@ -2247,11 +1363,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795608474,
-        "narHash": "sha256-CwC7f1DripMBQjB7BozobprSYiA8Cn9rz8vsBthWJwk=",
+        "lastModified": 1795742716,
+        "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
         "owner": "cachix",
         "repo": "git-hooks.nix",
-        "rev": "5c6bf7c418b4abf003e6d00d231e87f5e6ad5230",
+        "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
         "type": "github"
       },
       "original": {
@@ -2343,58 +1459,6 @@
         "omarchy-emojis-source": "omarchy-emojis-source",
         "omarchy-local-ai": "omarchy-local-ai",
         "omarchy-spotify-source": "omarchy-spotify-source",
-        "omarchy-theme-aetheria": "omarchy-theme-aetheria",
-        "omarchy-theme-arc-blueberry": "omarchy-theme-arc-blueberry",
-        "omarchy-theme-archwave": "omarchy-theme-archwave",
-        "omarchy-theme-artzen": "omarchy-theme-artzen",
-        "omarchy-theme-atelier": "omarchy-theme-atelier",
-        "omarchy-theme-aura": "omarchy-theme-aura",
-        "omarchy-theme-azure-glow": "omarchy-theme-azure-glow",
-        "omarchy-theme-black-sand": "omarchy-theme-black-sand",
-        "omarchy-theme-crimson-gold": "omarchy-theme-crimson-gold",
-        "omarchy-theme-dos-moos": "omarchy-theme-dos-moos",
-        "omarchy-theme-event-horizon": "omarchy-theme-event-horizon",
-        "omarchy-theme-evergarden": "omarchy-theme-evergarden",
-        "omarchy-theme-fireside": "omarchy-theme-fireside",
-        "omarchy-theme-flat-dracula": "omarchy-theme-flat-dracula",
-        "omarchy-theme-forest-green": "omarchy-theme-forest-green",
-        "omarchy-theme-frost": "omarchy-theme-frost",
-        "omarchy-theme-futurism": "omarchy-theme-futurism",
-        "omarchy-theme-futurist": "omarchy-theme-futurist",
-        "omarchy-theme-gold-rush": "omarchy-theme-gold-rush",
-        "omarchy-theme-greek-noir": "omarchy-theme-greek-noir",
-        "omarchy-theme-gruvbox-material": "omarchy-theme-gruvbox-material",
-        "omarchy-theme-hinterlands": "omarchy-theme-hinterlands",
-        "omarchy-theme-japan-night": "omarchy-theme-japan-night",
-        "omarchy-theme-lamplight": "omarchy-theme-lamplight",
-        "omarchy-theme-mars": "omarchy-theme-mars",
-        "omarchy-theme-midnight": "omarchy-theme-midnight",
-        "omarchy-theme-nagai-poolside": "omarchy-theme-nagai-poolside",
-        "omarchy-theme-neon-dusk": "omarchy-theme-neon-dusk",
-        "omarchy-theme-oligarchy": "omarchy-theme-oligarchy",
-        "omarchy-theme-one-dark": "omarchy-theme-one-dark",
-        "omarchy-theme-one-dark-pro": "omarchy-theme-one-dark-pro",
-        "omarchy-theme-oxo-carbon": "omarchy-theme-oxo-carbon",
-        "omarchy-theme-periphery": "omarchy-theme-periphery",
-        "omarchy-theme-pina": "omarchy-theme-pina",
-        "omarchy-theme-pulsar": "omarchy-theme-pulsar",
-        "omarchy-theme-rainy-night": "omarchy-theme-rainy-night",
-        "omarchy-theme-retropc": "omarchy-theme-retropc",
-        "omarchy-theme-rose-of-dune": "omarchy-theme-rose-of-dune",
-        "omarchy-theme-sakura": "omarchy-theme-sakura",
-        "omarchy-theme-sakura-mochi": "omarchy-theme-sakura-mochi",
-        "omarchy-theme-snow": "omarchy-theme-snow",
-        "omarchy-theme-starry-night": "omarchy-theme-starry-night",
-        "omarchy-theme-starsend": "omarchy-theme-starsend",
-        "omarchy-theme-sunset-drive": "omarchy-theme-sunset-drive",
-        "omarchy-theme-temerald": "omarchy-theme-temerald",
-        "omarchy-theme-terminus": "omarchy-theme-terminus",
-        "omarchy-theme-van-gogh": "omarchy-theme-van-gogh",
-        "omarchy-theme-vault": "omarchy-theme-vault",
-        "omarchy-theme-venice-from-above": "omarchy-theme-venice-from-above",
-        "omarchy-theme-vesper": "omarchy-theme-vesper",
-        "omarchy-theme-vulkanite": "omarchy-theme-vulkanite",
-        "omarchy-theme-white-gold": "omarchy-theme-white-gold",
         "omarchy-weather-source": "omarchy-weather-source",
         "opencode-source": "opencode-source",
         "outlook-mcp": "outlook-mcp",
@@ -2576,11 +1640,11 @@
     "telegram-mcp-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1795595192,
-        "narHash": "sha256-6ktde2TSonBr5C4qVewnMhXo8utc6YZfUMlTtOE6U+4=",
+        "lastModified": 1796026018,
+        "narHash": "sha256-ydDsP2EdN6iORG6L4I1yTUZ0P/FtZT43n7ZbKI60FG4=",
         "owner": "chigwell",
         "repo": "telegram-mcp",
-        "rev": "519899cca9c02ac2886902412975bc0a1cccc4ce",
+        "rev": "87fa8151e02fabf611c2a6f0fbeb2ffaa4f2a197",
         "type": "github"
       },
       "original": {
@@ -2684,11 +1748,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795616084,
-        "narHash": "sha256-gKr6iqMD4C5pwKySKGwV83sjNNYc/24Yn4jGH3m/3E8=",
+        "lastModified": 1795689950,
+        "narHash": "sha256-lD+aJu2nddIAIiB2W1xy7MMXjYwo8WQzP2qc8+N7zjA=",
         "owner": "trade-tariff",
         "repo": "trade-tariff-tools",
-        "rev": "a87f3a999be972f0d686c316af306d7e47a049cd",
+        "rev": "cafd8ea0a5554172d78e130370b9e331295661e9",
         "type": "github"
       },
       "original": {
@@ -2727,11 +1791,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795615686,
-        "narHash": "sha256-/C0FK2Fwq0aWE/GADYyYbAIdQeGfYBbWMin3tfks1NA=",
+        "lastModified": 1795894162,
+        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "b7b56d3c8833016c650ca542b1230e6130299741",
+        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
         "type": "github"
       },
       "original": {
@@ -2747,11 +1811,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795615686,
-        "narHash": "sha256-/C0FK2Fwq0aWE/GADYyYbAIdQeGfYBbWMin3tfks1NA=",
+        "lastModified": 1795894162,
+        "narHash": "sha256-gd/ELBtxxNGVD6f4pGBsQw3E/Yd6u0qfbZHT2E7NGvQ=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "b7b56d3c8833016c650ca542b1230e6130299741",
+        "rev": "36bb2486e0426bb2b4bee60f62378aa45f8a74e2",
         "type": "github"
       },
       "original": {

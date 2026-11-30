@@ -21,7 +21,7 @@ let
       rev = source.shortRev;
     }
     // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-      hash = "sha256-qRaUFo09EK62LP1xIAjZbIPnFhomyVZACnGxOMiWvsU=";
+      hash = "sha256-cqPIm6Lsf6gDDMc6zSw7kObSItq6dU+eVY+cBCbzcN0=";
     }
     // pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") {
       hash = "sha256-i5wVLbUhG+4u3OrhaN4HRUA3O190rgsqMN5Pu+X9OWA=";
