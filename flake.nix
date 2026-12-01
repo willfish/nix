@@ -4,8 +4,6 @@
   inputs = {
     # System, Home Manager and development tooling.
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
-    # Package pins that stay independent of the host channel.
-    brave-nixpkgs.url = "github:NixOS/nixpkgs/release-26.05";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     nix-darwin = {

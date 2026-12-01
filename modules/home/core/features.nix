@@ -37,6 +37,7 @@
         "knowledgeBase"
         "nas"
         "personal"
+        "promptCapture"
         "telegram"
         "visibleBrowser"
         "work"

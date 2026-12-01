@@ -13,11 +13,6 @@ nix-shell -p '(pkgs.texlive.combine { inherit (pkgs.texlive) scheme-small enumit
 
 Run `pdflatex` twice so that cross-references, table of contents, and hyperlinks resolve correctly.
 
-## Permanent install
-
-Dotfiles homes with document tools use the same `texlive.combine` expression
-in `~/.dotfiles/modules/home/personal/documents.nix`. Apply changes with `hmswitch`.
-
 ## LaTeX document template
 
 Use this as a starting point for professional-looking documents:

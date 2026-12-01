@@ -75,22 +75,6 @@
         "type": "github"
       }
     },
-    "brave-nixpkgs": {
-      "locked": {
-        "lastModified": 1796028001,
-        "narHash": "sha256-/X7iFdy7PggWEsU40olKGzacOjfmUk6ngVFkkN680aI=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "9d9a7608b727c25404d24d8202b74c7207bf414f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "release-26.05",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "brave-search-release": {
       "flake": false,
       "locked": {
@@ -1285,7 +1269,6 @@
         "agent-bus": "agent-bus",
         "arxiv-mcp": "arxiv-mcp",
         "arxiv-scanner-source": "arxiv-scanner-source",
-        "brave-nixpkgs": "brave-nixpkgs",
         "brave-search-release": "brave-search-release",
         "flake-parts": "flake-parts_2",
         "herdr": "herdr",

@@ -13,6 +13,7 @@
     ./personal
     ./owner.nix
     ./owner/assistant-services.nix
+    ./owner/coding.nix
     ./owner/desktop.nix
   ];
 }

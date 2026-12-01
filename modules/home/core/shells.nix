@@ -90,9 +90,9 @@ in
     nix-direnv.enable = true;
   };
 
-  programs.nix-index.enable = true;
-  programs.nix-index.enableFishIntegration = true;
-  programs.nix-index-database.comma.enable = true;
+  programs.nix-index.enable = config.features.desktop;
+  programs.nix-index.enableFishIntegration = config.features.desktop;
+  programs.nix-index-database.comma.enable = config.features.desktop;
 
   # Disable man-db cache generation during activation. The openssl package
   # ships ~6200 man3 pages (including a cluster of OSSL_CMP_* ones that

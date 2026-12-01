@@ -40,9 +40,9 @@ in
 
   config = {
     home.packages = [
-      agentBrowser
       pkgs.local.mcp-nixos
     ]
+    ++ lib.optional (config.features.visibleBrowser || config.features.headlessBrowser) agentBrowser
     ++ lib.optional (enabled "dap") mcpDapServer;
 
     home.file.".local/bin/mcp-agent-browser" = lib.mkIf (enabled "browser") {

@@ -13,7 +13,11 @@ let
   piRoot = ../../../home/config/pi;
   # Preserve sibling imports in the store, not just in Home Manager's symlink tree.
   piExtensions = piRoot + "/extensions";
-  promptCapture = import ./prompt-capture.nix { inherit pkgs; };
+  promptCaptureBin =
+    if config.features.promptCapture then
+      "${import ./prompt-capture.nix { inherit pkgs; }}/bin/prompt-capture"
+    else
+      "";
 in
 {
   options.coding.pi = {
@@ -58,7 +62,18 @@ in
             export PI_AGENT_BUS_ENABLED=0
           fi
           unset bus_host
-          exec ${promptCapture}/bin/prompt-capture pi -- ${pkgs.local.pi}/bin/pi ${piThemeArgs} "$@"
+          capture_bin=${lib.escapeShellArg promptCaptureBin}
+          if [ -z "$capture_bin" ] && [ -x "$HOME/.local/bin/prompt-capture" ]; then
+            capture_bin="$HOME/.local/bin/prompt-capture"
+          fi
+          if [ -z "$capture_bin" ]; then
+            capture_bin="$(command -v prompt-capture 2>/dev/null || true)"
+          fi
+          if [ -z "$capture_bin" ]; then
+            echo "CAPTURE_PROMPTS requires features.promptCapture = true or prompt-capture on PATH" >&2
+            exit 1
+          fi
+          exec "$capture_bin" pi -- ${pkgs.local.pi}/bin/pi ${piThemeArgs} "$@"
         fi
 
         exec ${pkgs.local.pi}/bin/pi ${piThemeArgs} "$@"

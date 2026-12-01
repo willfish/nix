@@ -1,4 +1,4 @@
-inputs: final: _prev:
+inputs: final: prev:
 let
   pkgs = final;
   inherit (pkgs) lib;
@@ -8,14 +8,11 @@ let
   scriptBody = path: lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile path);
 in
 {
-  # NixOS and Home Manager modules also use these upstream package names.
-  inherit (pkgs.local)
-    brave
-    tailscale
-    ;
+  # NixOS and Home Manager modules also use this upstream package name.
+  inherit (pkgs.local) tailscale;
 
   local = {
-    brave = inputs.brave-nixpkgs.legacyPackages.${system}.brave;
+    inherit (prev) brave;
     ecs = inputs.trade-tariff-tools.packages.${system}.ecs;
     inherit (unstable) cliamp mcp-nixos tailscale;
     arxiv-mcp = inputs.arxiv-mcp.packages.${system}.default;

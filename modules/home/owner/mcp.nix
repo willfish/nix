@@ -69,7 +69,10 @@ in
     {
       name = "tor-mcp";
       description = "Tor browser sessions and onion research";
-      enabled = features.desktop && pkgs.stdenv.hostPlatform.system == "x86_64-linux";
+      enabled =
+        config.machine.name == "andromeda"
+        && features.desktop
+        && pkgs.stdenv.hostPlatform.system == "x86_64-linux";
       wrapper = "mcp-tor";
       toolTimeout = 360;
     }

@@ -5,7 +5,6 @@
 | Group | Policy | Validation |
 | --- | --- | --- |
 | `nixpkgs`, `home-manager`, `nix-darwin` | Move release branches together. Home Manager and Darwin follow the host nixpkgs input. | Evaluate the fleet; build Linux configurations on Linux and Relay on Darwin. |
-| `brave-nixpkgs` | Independent browser pin on the release branch, allowing browser fixes without moving the host channel. | Build `brave` and consuming desktop homes. |
 | `nixpkgs-unstable` | Supplies selected tools, Tailscale, and Terminus's Immich packages. | Build consuming homes and all Linux systems. For Immich, follow the backup and migration procedure before activation. |
 | Private integrations and application flakes | Follow host nixpkgs where already configured. Preserve independent dependency graphs for `pilot-reviews` and `tor-mcp`, whose runtimes are tested upstream. Preserve Herdr's upstream graph for binary-cache compatibility. | Build affected packages and consuming configurations. |
 | `*-source` and other non-flake assets | Keep source revisions and content hashes in `flake.lock`; refresh local dependency hashes when source changes. | Build the affected package and consuming homes. |

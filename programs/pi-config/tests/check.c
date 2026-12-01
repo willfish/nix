@@ -2213,20 +2213,26 @@ static bool launch_wrapper(const Launch *spec, Json **result, GPtrArray **reads)
     return false;
   char *pi = g_build_filename(root, "pi", NULL);
   char *capture = g_build_filename(root, "capture", NULL);
+  char *local_bin = g_build_filename(root, ".local", "bin", NULL);
+  char *local_capture = g_build_filename(local_bin, "prompt-capture", NULL);
   char *secret = g_build_filename(root, "secret", NULL);
   char *failed = g_build_filename(root, "failed", NULL);
+  const char *capture_script =
+      "#!/usr/bin/env bash\n[[ $1 == pi && $2 == -- ]] || exit 73\n"
+      "shift 2\nexport CAPTURE_BRANCH=1\nexec \"$@\"\n";
   char *script = g_strdup_printf("#!/bin/sh\nexec '%s' --wrapper-stub \"$@\"\n", self_exe);
-  bool files = write_mode(pi, script, 0700) &&
-               write_mode(capture,
-                          "#!/usr/bin/env bash\n[[ $1 == pi && $2 == -- ]] || exit 73\n"
-                          "shift 2\nexport CAPTURE_BRANCH=1\nexec \"$@\"\n",
-                          0700) &&
+  bool files = g_mkdir_with_parents(local_bin, 0700) == 0 &&
+               write_mode(pi, script, 0700) &&
+               write_mode(capture, capture_script, 0700) &&
+               write_mode(local_capture, capture_script, 0700) &&
                write_mode(secret,
                           "#!/usr/bin/env bash\nprintf \"%s\\n\" \"${1##*/}\" >> "
                           "\"$FIXTURE_READS\"\nprintf \"%s\\n\" fixture-secret\n"
                           "exit \"${SECRET_STATUS:-0}\"\n",
                           0700) &&
                write_mode(failed, "#!/usr/bin/env bash\nexit 1\n", 0700);
+  g_free(local_bin);
+  g_free(local_capture);
   CHECK(files);
   char *replaced = replace_store(text, "read-sops-secret", secret, false);
   char *next = replace_store(replaced, "prompt-capture", capture, false);
