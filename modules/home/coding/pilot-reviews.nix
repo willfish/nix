@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -7,6 +8,10 @@
 {
   services.pilot-reviews = {
     enable = true;
+    # The bundled SSH client must understand the fleet's host-key algorithms.
+    package = inputs.pilot-reviews.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+      inherit (pkgs) openssh;
+    };
     piExecutable = "${pkgs.local.pi}/bin/pi";
     environmentSettingsFile = lib.mkDefault null;
     sshAuthSock = "${config.home.homeDirectory}/.config/herdr/herdr.sock.agent";
