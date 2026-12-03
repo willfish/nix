@@ -33,10 +33,7 @@ in
     enableDefaultConfig = false;
     settings = {
       "andromeda andromeda.* foundation foundation.* terminus terminus.*" = {
-        IdentityFile = [
-          "~/.ssh/id_mldsa44_ed25519"
-          "~/.ssh/id_ed25519"
-        ];
+        IdentityFile = "~/.ssh/id_mldsa44_ed25519";
         IdentitiesOnly = true;
         KexAlgorithms = pqKex;
         HostKeyAlgorithms = "ssh-mldsa44-ed25519,ssh-ed25519";
