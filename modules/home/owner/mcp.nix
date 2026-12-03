@@ -295,6 +295,11 @@ in
       set -euo pipefail
       export OUT_FILE="''${XDG_CONFIG_HOME:-$HOME/.config}/slack-session/tokens.env"
       export SLACK_CDP_URL="''${SLACK_CDP_URL:-http://127.0.0.1:9222}"
+      # Target the workspace the MCP uses, not whichever Slack tab is open.
+      if [ -z "''${SLACK_TEAM_ID:-}" ]; then
+        SLACK_TEAM_ID="$(${readSopsSecret}/bin/read-sops-secret ${lib.escapeShellArg config.sops.secrets.SLACK_TEAM_ID.path})"
+      fi
+      export SLACK_TEAM_ID
       exec ${slackSession}/bin/slack-refresh-session "$@"
     '';
   };
