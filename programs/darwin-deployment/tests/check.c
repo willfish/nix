@@ -691,9 +691,9 @@ typedef struct {
 
 static Pref preflight(void) {
   Pref p = {directory(), yyjson_mut_doc_new(NULL)};
-  char *ssh = g_build_filename(p.home, ".ssh", NULL);
-  g_mkdir_with_parents(ssh, 0700);
-  char *key = g_build_filename(ssh, "id_ed25519", NULL);
+  char *age_dir = g_build_filename(p.home, ".config/sops/age", NULL);
+  g_mkdir_with_parents(age_dir, 0700);
+  char *key = g_build_filename(age_dir, "keys.txt", NULL);
   write_file(key, "fixture, not a key", 18, 0600);
   yyjson_mut_val *rootv = yyjson_mut_obj(p.doc);
   yyjson_mut_doc_set_root(p.doc, rootv);
@@ -732,7 +732,7 @@ static Pref preflight(void) {
       p.doc, responses,
       "/usr/bin/defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser",
       resp(p.doc, 1, "", false));
-  g_free(ssh);
+  g_free(age_dir);
   g_free(key);
   g_free(sysdir);
   g_free(secrets);
@@ -892,7 +892,7 @@ static void test_legacy_jobs(void) {
 static void test_key(void) {
   begin("private key type, permissions and ownership, runtime files and execute bits are checked");
   Pref p = preflight();
-  char *key = g_build_filename(p.home, ".ssh/id_ed25519", NULL);
+  char *key = g_build_filename(p.home, ".config/sops/age/keys.txt", NULL);
   EXPECT(chmod(key, 0644) == 0);
   yyjson_mut_val *config = yyjson_mut_obj_get(yyjson_mut_doc_get_root(p.doc), "config");
   char *model = g_build_filename(p.home, "model", NULL);
@@ -917,7 +917,7 @@ static void test_key(void) {
   yyjson_mut_obj_remove_key(id, "uid");
   yyjson_mut_obj_add_uint(p.doc, id, "uid", uid + 1);
   doc = invoke_doc(p.doc, NULL);
-  const char *own[] = {"Shared SSH key must be private and user-owned"};
+  const char *own[] = {"Shared age key must be private and user-owned"};
   EXPECT(errors_eq(yyjson_obj_get(yyjson_doc_get_root(doc), "errors"), own, 1));
   yyjson_doc_free(doc);
   unlink(key);

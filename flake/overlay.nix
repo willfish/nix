@@ -70,7 +70,6 @@ in
       name = "probe-private-access";
       runtimeInputs = [
         pkgs.sops
-        pkgs.ssh-to-age
       ];
       text = builtins.readFile ../scripts/probe-private-access;
     };

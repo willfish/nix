@@ -83,7 +83,7 @@ in
 
   programs.gnupg.agent = {
     enable = true;
-    enableSSHSupport = true;
+    enableSSHSupport = false;
   };
 
   environment.systemPackages = with pkgs; [
@@ -111,8 +111,26 @@ in
 
   services.openssh = {
     enable = true;
-    settings.PasswordAuthentication = false;
-    settings.KbdInteractiveAuthentication = false;
+    hostKeys = [
+      {
+        type = "mldsa44-ed25519";
+        path = "/etc/ssh/ssh_host_mldsa44_ed25519_key";
+      }
+      {
+        # Retained alongside mldsa44-ed25519 for clients without ML-DSA support (e.g. Apple OpenSSH 10.2).
+        type = "ed25519";
+        path = "/etc/ssh/ssh_host_ed25519_key";
+      }
+    ];
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
+      ];
+    };
   };
 
   # graphical-desktop turns speechd on with X. Nothing on these hosts uses it.
@@ -143,8 +161,8 @@ in
   nix = {
     settings = {
       substituters = [
-        # Terminus harmonia, tailnet-only; priority 30 beats cache.nixos.org.
-        "http://terminus:5000"
+        # Terminus harmonia over PQ TLS 1.3 (tailnet-only); priority 30 beats cache.nixos.org.
+        "https://terminus.taile09696.ts.net:5443"
         "https://cache.nixos.org"
         "https://cache.numtide.com"
         "https://herdr.cachix.org"

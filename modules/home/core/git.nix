@@ -11,6 +11,7 @@ let
   gitSshCommand = lib.concatStringsSep " " [
     "ssh -F /dev/null"
     "-o IdentitiesOnly=yes"
+    "-o KexAlgorithms=mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com"
     "-o IdentityFile=${config.home.homeDirectory}/.ssh/id_ed25519"
   ];
   gitBranches = pkgs.local.git-branches;

@@ -17,11 +17,7 @@ in
       default = true;
       listen = [
         {
-          addr = "0.0.0.0";
-          inherit port;
-        }
-        {
-          addr = "[::]";
+          addr = "127.0.0.1";
           inherit port;
         }
       ];

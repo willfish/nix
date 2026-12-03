@@ -120,13 +120,13 @@ GPtrArray *preflight_problems(Val *config, const Identity *id, Run run,
   for (size_t i = 0; executables[i]; i++)
     if (access(executables[i], X_OK) != 0)
       add(errors, "Runtime is not executable: ", executables[i]);
-  char *key = g_build_filename(home, ".ssh/id_ed25519", NULL);
+  char *key = g_build_filename(home, ".config/sops/age/keys.txt", NULL);
   struct stat st;
   if (stat(key, &st) != 0)
     add(errors, "Provision the approved shared identity before deployment",
         NULL);
   else if (!S_ISREG(st.st_mode) || (st.st_mode & 0077) || st.st_uid != id->uid)
-    add(errors, "Shared SSH key must be private and user-owned", NULL);
+    add(errors, "Shared age key must be private and user-owned", NULL);
   g_free(key);
   char *alias = g_build_filename(home, ".config/sops-nix/secrets", NULL);
   if (exists(alias) && !is_link(alias))

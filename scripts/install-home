@@ -51,7 +51,7 @@ esac
 
 # A key's existence is not authorization. Fetch only after finding a candidate,
 # then require decryption of the exact private input pinned by this checkout.
-if [ "$public" = false ] && [ "$owner_identity" = true ] && [ -r "$HOME/.ssh/id_ed25519" ]; then
+if [ "$public" = false ] && [ "$owner_identity" = true ] && [ -r "$HOME/.config/sops/age/keys.txt" ]; then
   private_source=$(
     GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5' \
       "${nix_cmd[@]}" eval --impure --raw --expr \
@@ -61,7 +61,7 @@ if [ "$public" = false ] && [ "$owner_identity" = true ] && [ -r "$HOME/.ssh/id_
   if [ -n "$private_source" ]; then
     if probe=$("${nix_cmd[@]}" build --no-link --print-out-paths \
       "$DOTFILES_FLAKE#private-access-probe") &&
-      "$probe/bin/probe-private-access" "$HOME/.ssh/id_ed25519" "$private_source/secrets/env.yaml"; then
+      "$probe/bin/probe-private-access" "$HOME/.config/sops/age/keys.txt" "$private_source/secrets/env.yaml"; then
       # The authenticated composition needs both private sources. Do not select
       # it if one is inaccessible, even when the secret itself can be decrypted.
       if GIT_SSH_COMMAND='ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=5' \

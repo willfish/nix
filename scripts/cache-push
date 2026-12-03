@@ -66,4 +66,4 @@ for path in "${paths[@]}"; do
     "rm -f '/nix/var/nix/gcroots/cache/$name'; nix-store --add-root '/nix/var/nix/gcroots/cache/$name' --realise '$path'" >/dev/null
 done
 
-echo "cache-push: ${#paths[@]} path(s) served from http://terminus:5000"
+echo "cache-push: ${#paths[@]} path(s) served from https://terminus.taile09696.ts.net:5443"
