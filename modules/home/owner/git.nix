@@ -31,6 +31,9 @@ in
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
+    includes = lib.optionals pkgs.stdenv.isDarwin [
+      "${config.home.homeDirectory}/.colima/ssh_config"
+    ];
     settings = {
       "andromeda andromeda.* foundation foundation.* terminus terminus.*" = {
         IdentityFile = "~/.ssh/id_mldsa44_ed25519";

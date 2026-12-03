@@ -4,10 +4,15 @@
   networking.localHostName = config.networking.hostName;
   services.openssh = {
     enable = true;
+    hostKeys = [
+      {
+        type = "ed25519";
+        path = "/etc/ssh/ssh_host_ed25519_key";
+      }
+    ];
     extraConfig = ''
       X11Forwarding no
       KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
-      HostKey /etc/ssh/ssh_host_ed25519_key
     '';
   };
   # Keep existing authorized_keys, password policy and sudo authorization.
