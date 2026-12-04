@@ -2,6 +2,7 @@
   imports = [
     ./packages.nix
     ./newrelic-brief.nix
+    ./tariff-dumps.nix
   ];
 
   features.work = true;
