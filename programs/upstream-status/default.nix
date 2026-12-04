@@ -3,6 +3,7 @@ pkgs.writeShellApplication {
   name = "upstream-status";
   runtimeInputs = [
     pkgs.curl
+    pkgs.gh
     pkgs.jq
     pkgs.coreutils
     pkgs.gnused

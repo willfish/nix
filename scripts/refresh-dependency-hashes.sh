@@ -3,15 +3,24 @@ set -euo pipefail
 
 opencode=false
 pi_mcp_adapter=false
+slack_mcp=false
+mcp_dap=false
+ttfx=false
 if (($# == 0)); then
   opencode=true
   pi_mcp_adapter=true
+  slack_mcp=true
+  mcp_dap=true
+  ttfx=true
 fi
 for input in "$@"; do
   case $input in
   nixpkgs)
     opencode=true
     pi_mcp_adapter=true
+    slack_mcp=true
+    mcp_dap=true
+    ttfx=true
     ;;
   opencode-source | nixpkgs-unstable)
     opencode=true
@@ -19,10 +28,19 @@ for input in "$@"; do
   pi-mcp-adapter-source)
     pi_mcp_adapter=true
     ;;
+  slack-mcp-source)
+    slack_mcp=true
+    ;;
+  mcp-dap-source)
+    mcp_dap=true
+    ;;
+  ttfx-source)
+    ttfx=true
+    ;;
   esac
 done
 
-if ! "$opencode" && ! "$pi_mcp_adapter"; then
+if ! "$opencode" && ! "$pi_mcp_adapter" && ! "$slack_mcp" && ! "$mcp_dap" && ! "$ttfx"; then
   exit 0
 fi
 
@@ -67,12 +85,21 @@ refresh_hash() {
   printf 'Refreshed %s: %s\n' "$attr" "$new"
 }
 
+system=$(nix eval --impure --raw --expr builtins.currentSystem)
 if "$opencode"; then
-  system=$(nix eval --impure --raw --expr builtins.currentSystem)
-  if [[ $system == x86_64-linux ]]; then
+  if [[ $system == x86_64-linux || $system == aarch64-darwin ]]; then
     refresh_hash .#opencode.nodeModules packages/opencode/default.nix hash
   fi
 fi
 if "$pi_mcp_adapter"; then
   refresh_hash .#pi-mcp-adapter.npmDeps packages/mcp/pi-mcp-adapter.nix npmDepsHash
+fi
+if "$slack_mcp"; then
+  refresh_hash .#slack-mcp-server.goModules packages/mcp/slack-mcp-server.nix vendorHash
+fi
+if "$mcp_dap"; then
+  refresh_hash .#mcp-dap-server.goModules packages/mcp/mcp-dap-server.nix vendorHash
+fi
+if "$ttfx" && [[ $system == *-linux ]]; then
+  refresh_hash .#ttfx.cargoDeps packages/ttfx/default.nix cargoHash
 fi

@@ -135,6 +135,7 @@ in
   flake = {
     lib = {
       inherit mkHome hosts;
+      updateConfig = import ./input-groups.nix { inherit inputs lib; };
       # Exact derivation targets for evaluation everywhere and native builds.
       configurationTargets =
         with inputs.self;

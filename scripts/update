@@ -1,0 +1,333 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+usage: update [--group routine|system|flakes|patched|all] [--list] [--rollback|--keep-on-failure] [INPUT...]
+
+Update flake inputs safely, refresh dependency hashes, and validate native builds.
+
+With no arguments, updates the routine set (system + flakes + MCP releases) and
+holds back patched/hash-coupled sources so routine updates stay reliable.
+
+Options:
+  --group GROUP      Update a named group:
+                       routine  OS, Home Manager, Darwin, Nix infra, self-contained flakes (default)
+                       system   OS, Home Manager, Darwin and Nix repository tooling only
+                       flakes   Self-contained flakes, unpatched sources and MCP releases
+                       patched  Floating sources with local patches or manual dependency hashes
+                       all      All non-pinned inputs (routine + patched)
+  --list             Show every flake input by update group and exit.
+  --rollback         Restore pre-update lock and hash files if validation fails
+                     (default for routine, system and flakes).
+  --keep-on-failure  Keep updated files if validation fails so patches can be rebased
+                     (default for named inputs, patched and all).
+  -h, --help         Show this message.
+USAGE
+}
+
+group=""
+list_only=false
+rollback_override=""
+inputs=()
+
+while (($# > 0)); do
+  case $1 in
+  --group)
+    if (($# < 2)); then
+      echo "update: --group requires an argument" >&2
+      usage >&2
+      exit 64
+    fi
+    group=$2
+    shift 2
+    ;;
+  --group=*)
+    group=${1#--group=}
+    shift
+    ;;
+  --list)
+    list_only=true
+    shift
+    ;;
+  --rollback)
+    rollback_override=true
+    shift
+    ;;
+  --keep-on-failure)
+    rollback_override=false
+    shift
+    ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  --)
+    shift
+    inputs+=("$@")
+    break
+    ;;
+  -*)
+    printf 'update: unknown option: %s\n' "$1" >&2
+    usage >&2
+    exit 64
+    ;;
+  *)
+    inputs+=("$1")
+    shift
+    ;;
+  esac
+done
+
+if [[ ! -f flake.lock || ! -f flake.nix ]]; then
+  echo "update: run from the flake root containing flake.nix and flake.lock" >&2
+  exit 2
+fi
+
+if [[ -n ${INPUT_GROUPS_JSON:-} && -f $INPUT_GROUPS_JSON ]]; then
+  config_json=$(cat "$INPUT_GROUPS_JSON")
+else
+  config_json=$(nix eval --json .#lib.updateConfig)
+fi
+
+if [[ $list_only == true ]]; then
+  jq -r '
+    ["system", "flakes", "patched", "pinned"][] as $g
+    | "\($g):", (.groups[$g][] | "  " + .), ""
+  ' <<<"$config_json"
+  exit 0
+fi
+
+if [[ -n $group && ${#inputs[@]} -gt 0 ]]; then
+  echo "update: pass either --group or explicit input names, not both" >&2
+  exit 64
+fi
+
+selected=()
+rollback=true
+included_patched=false
+
+if [[ ${#inputs[@]} -gt 0 ]]; then
+  rollback=false
+  for name in "${inputs[@]}"; do
+    if jq -e --arg n "$name" '.groups.pinned | index($n) != null' <<<"$config_json" >/dev/null; then
+      printf 'update: %s is pinned to a fixed revision or tag in flake.nix.\n' "$name" >&2
+      printf 'Edit flake.nix deliberately to upgrade it, then run:\n' >&2
+      printf '  just refresh-dependency-hashes %s && just build-configurations\n' "$name" >&2
+      exit 64
+    fi
+    if ! jq -e --arg n "$name" '[.groups[] | .[]] | index($n) != null' <<<"$config_json" >/dev/null; then
+      printf "update: unknown flake input: %s (run 'just update --list')\n" "$name" >&2
+      exit 64
+    fi
+    if jq -e --arg n "$name" '.groups.patched | index($n) != null' <<<"$config_json" >/dev/null; then
+      included_patched=true
+    fi
+    selected+=("$name")
+  done
+else
+  group=${group:-routine}
+  case $group in
+  routine)
+    mapfile -t selected < <(jq -r '.routine[]' <<<"$config_json")
+    rollback=true
+    ;;
+  system)
+    mapfile -t selected < <(jq -r '.groups.system[]' <<<"$config_json")
+    rollback=true
+    ;;
+  flakes)
+    mapfile -t selected < <(jq -r '.groups.flakes[]' <<<"$config_json")
+    rollback=true
+    ;;
+  patched)
+    mapfile -t selected < <(jq -r '.groups.patched[]' <<<"$config_json")
+    rollback=false
+    included_patched=true
+    ;;
+  all)
+    mapfile -t selected < <(jq -r '(.routine + .groups.patched)[]' <<<"$config_json")
+    rollback=false
+    included_patched=true
+    ;;
+  *)
+    printf 'update: unknown group: %s (expected routine, system, flakes, patched or all)\n' "$group" >&2
+    exit 64
+    ;;
+  esac
+fi
+
+if [[ -n $rollback_override ]]; then
+  rollback=$rollback_override
+fi
+
+# Split out MCP-managed inputs so nix flake update never clobbers their immutable URLs.
+flake_inputs=()
+run_mcp_update=false
+for name in "${selected[@]}"; do
+  if jq -e --arg n "$name" '.mcpManaged | index($n) != null' <<<"$config_json" >/dev/null; then
+    run_mcp_update=true
+  else
+    flake_inputs+=("$name")
+  fi
+done
+
+managed_files=(
+  flake.lock
+  packages/opencode/default.nix
+  packages/mcp/pi-mcp-adapter.nix
+  packages/mcp/slack-mcp-server.nix
+  packages/mcp/mcp-dap-server.nix
+  packages/ttfx/default.nix
+  packages/mcp/brave-search-mcp-package.json
+  packages/mcp/brave-search-mcp-package-lock.json
+  packages/mcp/brave-search-mcp-deps.json
+)
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-update.XXXXXXXX")
+snap="$work/snapshot"
+mkdir -p "$snap"
+
+# Authenticate Nix GitHub API fetches when no access-tokens setting is active.
+if [[ ${NIX_CONFIG:-} != *access-tokens* ]] && command -v gh >/dev/null 2>&1; then
+  gh_token=$(gh auth token 2>/dev/null || true)
+  if [[ -n $gh_token ]]; then
+    (
+      umask 077
+      printf 'extra-access-tokens = github.com=%s\n' "$gh_token" >"$work/nix.conf"
+    )
+    user_conf=${NIX_USER_CONF_FILES:-}
+    if [[ -z $user_conf && -f ${XDG_CONFIG_HOME:-$HOME/.config}/nix/nix.conf ]]; then
+      user_conf=${XDG_CONFIG_HOME:-$HOME/.config}/nix/nix.conf
+    fi
+    export NIX_USER_CONF_FILES="${user_conf:+$user_conf:}$work/nix.conf"
+  fi
+  unset gh_token
+fi
+
+for file in "${managed_files[@]}"; do
+  if [[ -f $file ]]; then
+    mkdir -p "$snap/$(dirname "$file")"
+    cp -p "$file" "$snap/$file"
+  fi
+done
+
+had_dirty_managed=false
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if ! git diff --quiet -- "${managed_files[@]}" 2>/dev/null; then
+    had_dirty_managed=true
+    echo "Warning: flake.lock or dependency hash files already have uncommitted changes." >&2
+  fi
+fi
+
+restore_snapshot() {
+  for file in "${managed_files[@]}"; do
+    if [[ -f "$snap/$file" ]]; then
+      install -m 644 "$snap/$file" "$file"
+    fi
+  done
+}
+
+changed_root_inputs() {
+  jq -rn --slurpfile old "$snap/flake.lock" --slurpfile new flake.lock '
+    def lock_of($doc; $name):
+      ($doc.nodes[$doc.root].inputs[$name]) as $ref
+      | if ($ref | type) == "string" then $doc.nodes[$ref].locked else null end;
+    def ref_of($locked):
+      if $locked == null then "-"
+      elif $locked.rev? then ($locked.rev | .[0:10])
+      elif $locked.url? then $locked.url
+      else ($locked.narHash // "-")
+      end;
+    ($new[0].nodes[$new[0].root].inputs | keys | sort)[] as $name
+    | lock_of($old[0]; $name) as $o
+    | lock_of($new[0]; $name) as $n
+    | select($o != $n)
+    | [$name, ref_of($o), ref_of($n)]
+    | @tsv
+  '
+}
+
+cleanup() {
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
+
+fail_and_finish() {
+  local status=$1
+  echo >&2
+  if [[ $rollback == true ]]; then
+    restore_snapshot
+    echo "Validation failed; restored pre-update lock and hash files." >&2
+    echo "Re-run with --keep-on-failure to inspect, or update one input with 'just update <input>'." >&2
+  else
+    echo "Validation failed; kept updated files for patching/debugging." >&2
+    echo "Discard these updates with: git checkout -- flake.lock packages/" >&2
+  fi
+  exit "$status"
+}
+
+if ((${#flake_inputs[@]} > 0)); then
+  nix flake update "${flake_inputs[@]}" || fail_and_finish $?
+fi
+
+if [[ $run_mcp_update == true ]]; then
+  mcp-update . || fail_and_finish $?
+fi
+
+changed_names=()
+changed_table=$(changed_root_inputs)
+if [[ -n $changed_table ]]; then
+  printf '\nUpdated inputs:\n'
+  while IFS=$'\t' read -r name old_ref new_ref; do
+    printf '  %-35s %s -> %s\n' "$name" "$old_ref" "$new_ref"
+    changed_names+=("$name")
+  done <<<"$changed_table"
+  echo
+fi
+
+any_file_changed=false
+for file in "${managed_files[@]}"; do
+  if [[ -f "$snap/$file" && -f $file ]] && ! cmp -s "$snap/$file" "$file"; then
+    any_file_changed=true
+    break
+  fi
+done
+
+if [[ $any_file_changed == false && $had_dirty_managed == false ]]; then
+  echo "All selected inputs are already up to date."
+  upstream-status . || true
+  if [[ $included_patched == false ]]; then
+    echo
+    echo "Patched inputs are excluded from routine updates. Run 'just update --list' to inspect groups or 'just update <input>' to bump one deliberately."
+  fi
+  exit 0
+fi
+
+hash_targets=()
+if [[ $had_dirty_managed == true || ${#changed_names[@]} -eq 0 ]]; then
+  hash_targets=("${selected[@]}")
+else
+  hash_targets=("${changed_names[@]}")
+fi
+
+refresh-dependency-hashes "${hash_targets[@]}" || fail_and_finish $?
+
+opencode_hash_changed=false
+if [[ -f "$snap/packages/opencode/default.nix" ]] && ! cmp -s "$snap/packages/opencode/default.nix" packages/opencode/default.nix; then
+  opencode_hash_changed=true
+fi
+
+nix flake check || fail_and_finish $?
+check-configurations --build || fail_and_finish $?
+
+upstream-status . || true
+
+echo
+if [[ $opencode_hash_changed == true ]]; then
+  echo "Note: packages/opencode/default.nix was updated for this platform only; run 'just check-relay' before deploying to Relay."
+fi
+if [[ $included_patched == false ]]; then
+  echo "Patched inputs were held back. Bump any individually with 'just update <input>' (see 'just update --list')."
+fi
+echo "Native builds passed. Build the other platform before fleet deployment, then activate explicitly."

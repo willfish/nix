@@ -138,9 +138,9 @@ check-relay *ARGS:
     #!/usr/bin/env bash
     exec nix run .#check-relay -- "$@"
 
-# Update named inputs, or all inputs when omitted, then validate native outputs.
+# Update routine inputs by default, or named inputs / --group GROUP, then validate native outputs.
 [positional-arguments]
-update *INPUTS:
+update *ARGS:
     #!/usr/bin/env bash
     exec nix run .#update -- "$@"
 

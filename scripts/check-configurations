@@ -25,5 +25,5 @@ if [[ $mode == --build ]]; then
     printf 'No configurations support native builds on %s\n' "$system" >&2
     exit 1
   fi
-  nix build --no-link "${builds[@]}"
+  nix build --no-link --keep-going "${builds[@]}"
 fi

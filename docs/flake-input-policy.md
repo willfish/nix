@@ -2,13 +2,17 @@
 
 ## Update groups
 
-| Group | Policy | Validation |
-| --- | --- | --- |
-| `nixpkgs`, `home-manager`, `nix-darwin` | Move release branches together. Home Manager and Darwin follow the host nixpkgs input. | Evaluate the fleet; build Linux configurations on Linux and Relay on Darwin. |
-| `nixpkgs-unstable` | Supplies selected tools, Tailscale, and Terminus's Immich packages. | Build consuming homes and all Linux systems. For Immich, follow the backup and migration procedure before activation. |
-| Private integrations and application flakes | Follow host nixpkgs where already configured. Preserve independent dependency graphs for `pilot-reviews` and `tor-mcp`, whose runtimes are tested upstream. Preserve Herdr's upstream graph for binary-cache compatibility. | Build affected packages and consuming configurations. |
-| `*-source` and other non-flake assets | Keep source revisions and content hashes in `flake.lock`; refresh local dependency hashes when source changes. | Build the affected package and consuming homes. |
-| Fixed revisions and release tags | Move deliberately after reviewing compatibility with local patches and runtime requirements. | Build affected packages and configurations; manually check the affected application. |
+Every top-level input in `flake.nix` is classified in
+[flake/input-groups.nix](../flake/input-groups.nix). `nix flake check` rejects
+unclassified or duplicated inputs. Run `just update --list` to inspect the live
+membership of each group.
+
+| Group | Included in `just update`? | Policy | Validation |
+| --- | --- | --- | --- |
+| `system` (`nixpkgs`, `nixpkgs-unstable`, `home-manager`, `nix-darwin`, Nix infra) | Yes (default `routine` set) | Move release branches together; Home Manager and Darwin follow the host `nixpkgs` input. `nixpkgs-unstable` supplies selected tools, Tailscale, `bun` for OpenCode, and Terminus's Immich packages (follow the Immich backup procedure before activation). | Evaluate the fleet; build Linux configurations on Linux and Relay on Darwin. Automatically rolls back lock/hash edits if validation fails. |
+| `flakes` (private integrations, self-contained flakes, unpatched assets, `brave-search-release`) | Yes (default `routine` set) | Follow host `nixpkgs` where configured; preserve independent graphs for `pilot-reviews`, `tor-mcp`, and `herdr`. `brave-search-release` updates through `mcp-update`, never raw `nix flake update`. | Build consuming packages and configurations. Automatically rolls back lock/hash edits if validation fails. |
+| `patched` (floating sources with local `.patch` files, `substituteInPlace` hooks, or manual dependency hashes) | No (held back) | Move deliberately one input at a time (`just update <input>`) or via `just update --group patched`. Keeps updated lock/hash files on failure so patches can be rebased directly. | Refresh affected dependency hashes, rebase any rejected patches, and build consuming configurations. |
+| `pinned` (fixed commits and release tags in `flake.nix`) | No (rejected by `just update`) | Edit the commit or tag in `flake.nix` deliberately after reviewing compatibility with local patches and runtime requirements. | Build affected packages and configurations; manually check the affected application. |
 
 Do not add blanket `follows` overrides to independent application flakes solely
 to reduce lockfile size. Sharing nixpkgs is appropriate when the application is
@@ -36,11 +40,18 @@ paths for cache reuse.
 ## Commands
 
 ```bash
-# Update one input, refresh its dependency cache, and validate.
+# Routine safe update (system + flakes + MCP releases), rolling back on failure.
+just update
+
+# Inspect every input's group assignment.
+just update --list
+
+# Update a single input (including held-back patched sources) and keep files on failure for rebasing.
 just update opencode-source
 
-# Refresh every input and MCP release, then validate.
-just update
+# Update a specific group (routine, system, flakes, patched, or all).
+just update --group system
+just update --group patched
 
 # Evaluate every system and home without building their closures.
 nix run .#check-configurations

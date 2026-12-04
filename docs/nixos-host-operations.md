@@ -61,13 +61,19 @@ journalctl -u zfs-scrub.service --since "90 days ago" --no-pager
 
 ## Update inputs and dependency hashes
 
-From a managed host, run `just update` for a full update. It refreshes
-`flake.lock`, MCP releases and known dependency hashes, runs `nix flake check`,
-evaluates every system and home, and builds the native configurations without
-activation. Run `just build-configurations` on the other platform before
-fleet-wide deployment. Use `just status` to check upstream drift without updating.
+From a managed host, run `just update` for a routine update. It updates the
+`system` and `flakes` groups (plus MCP releases via `mcp-update`), skips
+patched/hash-coupled floating sources and pinned inputs, refreshes any affected
+dependency hashes, runs `nix flake check`, evaluates every system and home, and
+builds native configurations with `--keep-going` without activation. If
+validation fails during a routine update, pre-update lock and hash files are
+restored automatically (pass `--keep-on-failure` to inspect the failure in
+place). Run `just build-configurations` (or `just check-relay`) on the other
+platform before fleet-wide deployment. Use `just status` to check upstream drift
+without updating, and `just update --list` to inspect input groups.
 
-To bump one flake input, refresh the caches it affects, and validate:
+To bump a held-back patched input, refresh its dependency caches, and keep the
+updated lock on disk if a patch needs rebasing:
 
 ```bash
 just update opencode-source
@@ -77,9 +83,10 @@ See [flake input policy](flake-input-policy.md) for update groups, independent
 pins, and validation commands. Git source revisions and their `narHash` belong
 in `flake.lock`. The
 [hash refresher](../scripts/refresh-dependency-hashes.sh) updates the known local
-dependency caches for the current lock, including OpenCode's Bun cache on
-x86_64 Linux. Review the lockfile and derivation diffs, resolve any failed
-patches or other hash mismatches, then build and activate the affected outputs.
+dependency caches for the current lock (`opencode` on Linux and Darwin,
+`pi-mcp-adapter`, `slack-mcp-server`, `mcp-dap-server`, and `ttfx` on Linux).
+Review the lockfile and derivation diffs, resolve any failed patches or
+cross-platform hash mismatches, then build and activate the affected outputs.
 
 ## Before a major Immich upgrade on Terminus
 

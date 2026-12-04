@@ -1,3 +1,10 @@
+{ inputs, ... }:
+let
+  updateConfig = import ./input-groups.nix {
+    inherit inputs;
+    inherit (inputs.nixpkgs) lib;
+  };
+in
 {
   perSystem =
     { lib, pkgs, ... }:
@@ -119,24 +126,20 @@
         };
         update = pkgs.writeShellApplication {
           name = "update";
-          meta.description = "Update flake inputs, refresh dependency hashes, and validate configurations";
+          meta.description = "Update routine flake inputs safely, refresh dependency hashes, and validate configurations";
           runtimeInputs = [
+            pkgs.coreutils
+            pkgs.gh
+            pkgs.git
+            pkgs.jq
             pkgs.nix
+            pkgs.local.mcp-update
             pkgs.local.upstream-status
             maintenancePackages.check-configurations
             maintenancePackages.refresh-dependency-hashes
           ];
-          text = ''
-            nix flake update -- "$@"
-            if (( $# == 0 )); then
-              nix run .#mcp-update -- .
-            fi
-            refresh-dependency-hashes "$@"
-            nix flake check
-            upstream-status .
-            check-configurations --build
-            echo "Native builds passed. Build the other platform before fleet deployment, then activate explicitly."
-          '';
+          runtimeEnv.INPUT_GROUPS_JSON = pkgs.writeText "input-groups.json" (builtins.toJSON updateConfig);
+          text = scriptBody ../scripts/update;
         };
       };
       scriptBody =

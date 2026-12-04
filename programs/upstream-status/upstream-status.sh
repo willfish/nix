@@ -42,11 +42,16 @@ if [[ ! -f $lock ]]; then
   exit 2
 fi
 
+token=${GITHUB_TOKEN:-}
+if [[ -z $token ]] && command -v gh >/dev/null 2>&1; then
+  token=$(gh auth token 2>/dev/null || true)
+fi
+
 api() {
   local path=$1
-  if [[ -n ${GITHUB_TOKEN:-} ]]; then
+  if [[ -n $token ]]; then
     curl -LfsS -H "Accept: application/vnd.github+json" \
-      -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com$path"
+      -H "Authorization: Bearer $token" "https://api.github.com$path"
   else
     curl -LfsS -H "Accept: application/vnd.github+json" "https://api.github.com$path"
   fi
@@ -82,7 +87,7 @@ printf '%-30s %-10s %-11s %-40s %s\n' INPUT PINNED DATE UPSTREAM RELEASE
 while IFS=$'\t' read -r name owner repo rev lastmod; do
   read -r head head_date <<<"$(head_commit "$owner" "$repo")" || true
   release=$(latest_release "$owner" "$repo")
-  if [[ $name == hermes-agent || $name == agent-browser-source ]]; then
+  if [[ $name == hermes-agent || $name == agent-browser-source || $name == hex ]]; then
     # These follow upstream release tags through explicit pins in flake.nix,
     # so a newer HEAD is expected; compare against the latest release instead.
     release_sha=$(release_commit "$owner" "$repo" "${release:-HEAD}")
@@ -111,7 +116,7 @@ done < <(
     | .key as $name
     | (if (.value | type) == "string" then $lock.nodes[.value].locked else .value end) as $locked
     | select($locked != null and $locked.type == "github")
-    | select(($name | test("(^|-)source$")) or $name == "hermes-agent")
+    | select(($name | test("(^|-)source$")) or $name == "hermes-agent" or $name == "hex" or $name == "omarchy" or $name == "omarchy-local-ai")
     | [$name, $locked.owner, $locked.repo, $locked.rev, ($locked.lastModified // 0)]
     | @tsv
   ' "$lock"
