@@ -9,6 +9,7 @@
 }:
 let
   enabled = config.features.desktop && config.features.work;
+  terminus = builtins.readFile ../../../home/config/tariff-dumps/terminus.sh;
 
   sync = pkgs.writeShellApplication {
     name = "tariff-dump-sync";
@@ -21,6 +22,7 @@ let
       # The portal service runs totp-from-sops from the profile.
       export PATH="$PATH:${config.home.profileDirectory}/bin"
     ''
+    + terminus
     + builtins.readFile ../../../home/config/tariff-dumps/sync.sh;
   };
 
@@ -30,8 +32,9 @@ let
       pkgs.gzip
       pkgs.openssh
       pkgs.postgresql_18
+      pkgs.util-linux
     ];
-    text = builtins.readFile ../../../home/config/tariff-dumps/refresh-db.sh;
+    text = terminus + builtins.readFile ../../../home/config/tariff-dumps/refresh-db.sh;
   };
 in
 lib.mkIf enabled {

@@ -1,9 +1,6 @@
 # shellcheck shell=bash
 # Copy the newest production tariff dump to Terminus and keep the newest few.
 
-# Over Tailscale, Terminus answers with Tailscale SSH, which cannot present the
-# pinned ML-DSA host key. Use the LAN name until that changes.
-host=${TARIFF_DUMPS_HOST:-terminus.local}
 dir=tariff-dumps
 keep=5
 account_id=382373577178
@@ -13,10 +10,11 @@ key=tariff-merged-production.sql.gz
 
 # Terminus logs in with fish, so remote scripts run through bash -s.
 remote() {
-  ssh -o BatchMode=yes -o ConnectTimeout=15 "$host" "$@"
+  terminus_ssh "$host" "$@"
 }
 
 # Reach Terminus before AWS, so an off-network run makes no portal call.
+host=$(terminus_host)
 existing=$(
   remote bash -s -- "$dir" <<'EOF'
 set -eu
@@ -53,7 +51,7 @@ read -r modified size <<<"$meta"
 name=tariff-merged-production-${modified:0:10}.sql.gz
 
 if grep -qxF "$name $size" <<<"$existing"; then
-  echo "Terminus already has $name ($size bytes)."
+  echo "$host already has $name ($size bytes)."
   exit 0
 fi
 

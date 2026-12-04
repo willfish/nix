@@ -1,12 +1,11 @@
 # shellcheck shell=bash
 # Restore a production tariff dump from Terminus into a local database.
 
-host=${TARIFF_DUMPS_HOST:-terminus.local}
 dir=tariff-dumps
 
 usage() {
   echo "Usage: refresh_db [database] [YYYY-MM-DD]"
-  echo "Restores the newest dump on $host, or the dump for the given date."
+  echo "Restores the newest dump on Terminus, or the dump for the given date."
   echo "The default database is tariff_development."
 }
 
@@ -16,6 +15,13 @@ case "${1:-}" in
   exit 0
   ;;
 esac
+
+# Two restores at once drop each other's tables, so run one at a time.
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/refresh_db.lock"
+if ! flock -n 9; then
+  echo "Another refresh_db is running. Wait for it to finish." >&2
+  exit 1
+fi
 
 db=${1:-tariff_development}
 day=${2:-}
@@ -37,9 +43,10 @@ if ! pg_isready -q; then
 fi
 
 remote() {
-  ssh -o BatchMode=yes -o ConnectTimeout=15 "$host" "$@"
+  terminus_ssh "$host" "$@"
 }
 
+host=$(terminus_host)
 if ! path=$(remote "readlink -e $file"); then
   echo "Could not find a dump at $host:$file." >&2
   exit 1
