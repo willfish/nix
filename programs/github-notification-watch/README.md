@@ -1,9 +1,15 @@
 # GitHub desktop notifications
 
-`github-notification-watch` makes one read-only `gh api --paginate notifications`
-invocation and exits after its notification actions finish. GitHub CLI owns
-credentials. The first successful poll summarizes the unread backlog; later
-polls announce at most eight fresh threads plus an overflow count.
+`github-notification-watch` fetches every unread page with
+`gh api --paginate --slurp notifications` and exits after its notification actions
+finish. The first successful poll summarizes the unread backlog; later polls
+announce at most eight fresh threads plus an overflow count.
+
+Read-only PR author lookups suppress threads from `dependabot[bot]`, including
+from the backlog and overflow counts. Mentions, team mentions, security alerts,
+and threads whose author could not be confirmed are still eligible for alerts.
+GitHub CLI owns credentials. Each lookup has a three-second timeout, with a
+30-second budget across all lookups in a poll.
 
 State stays at `$HOME/.local/state/github-notifications/seen.json`, independent
 of XDG state overrides. Seen IDs accumulate and are sorted on atomic replacement.

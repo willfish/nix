@@ -1005,12 +1005,15 @@ static bool cli_ok(Proc *p) {
   return !p->error && p->status == 0 && p->signal == 0 && p->out_len == 0 && p->err_len == 0;
 }
 static void test_cli_first(void) {
-  begin("CLI first poll uses only the read-only gh command, saves sorted state and exits without opening");
+  begin("CLI first poll combines pages, excludes Dependabot from the backlog and saves sorted state");
   const char *db =
-      "{\"items\":[{\"id\":\"2\",\"reason\":\"review_requested\",\"repository\":{\"full_name\":\"acme/widgets\"},"
-      "\"subject\":{\"title\":\"Fix the parser\",\"url\":\"https://api.github.com/repos/acme/widgets/pulls/4\"}},"
+      "{\"pages\":[[{\"id\":\"2\",\"reason\":\"review_requested\",\"repository\":{\"full_name\":\"acme/widgets\"},"
+      "\"subject\":{\"title\":\"Fix the parser\",\"url\":\"https://api.github.com/repos/acme/widgets/pulls/4\"}}],["
       "{\"id\":\"1\",\"reason\":\"review_requested\",\"repository\":{\"full_name\":\"acme/widgets\"},"
-      "\"subject\":{\"title\":\"Fix the parser\",\"url\":\"https://api.github.com/repos/acme/widgets/pulls/4\"}}],"
+      "\"subject\":{\"title\":\"Fix the parser\",\"url\":\"https://api.github.com/repos/acme/widgets/pulls/4\"}},"
+      "{\"id\":\"3\",\"reason\":\"subscribed\",\"subject\":{\"type\":\"PullRequest\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/5\"}}]],"
+      "\"authors\":{\"repos/acme/widgets/pulls/5\":\"dependabot[bot]\"},"
       "\"action\":\"open\"}";
   Sandbox *s = sandbox_new(db);
   CHECK(s && s->root);
@@ -1021,14 +1024,16 @@ static void test_cli_first(void) {
   yyjson_doc *calls = calls_doc(s);
   CHECK(calls);
   yyjson_val *arr = yyjson_doc_get_root(calls);
-  if (yyjson_arr_size(arr) != 2 || !str_eq(yyjson_obj_get(yyjson_arr_get(arr, 0), "kind"), "gh") ||
-      !str_eq(yyjson_obj_get(yyjson_arr_get(arr, 1), "kind"), "notify-send"))
+  if (yyjson_arr_size(arr) != 3 || !str_eq(yyjson_obj_get(yyjson_arr_get(arr, 0), "kind"), "gh") ||
+      !str_eq(yyjson_obj_get(yyjson_arr_get(arr, 1), "kind"), "gh") ||
+      !str_eq(yyjson_obj_get(yyjson_arr_get(arr, 2), "kind"), "notify-send"))
     FAIL("kinds");
   yyjson_val *args = yyjson_obj_get(yyjson_arr_get(arr, 0), "args");
-  if (yyjson_arr_size(args) != 3 || !str_eq(yyjson_arr_get(args, 0), "api") ||
-      !str_eq(yyjson_arr_get(args, 1), "--paginate") || !str_eq(yyjson_arr_get(args, 2), "notifications"))
+  if (yyjson_arr_size(args) != 4 || !str_eq(yyjson_arr_get(args, 0), "api") ||
+      !str_eq(yyjson_arr_get(args, 1), "--paginate") || !str_eq(yyjson_arr_get(args, 2), "--slurp") ||
+      !str_eq(yyjson_arr_get(args, 3), "notifications"))
     FAIL("gh argv");
-  yyjson_val *nargs = yyjson_obj_get(yyjson_arr_get(arr, 1), "args");
+  yyjson_val *nargs = yyjson_obj_get(yyjson_arr_get(arr, 2), "args");
   if (!str_eq(yyjson_arr_get(nargs, yyjson_arr_size(nargs) - 1), "2 unread notifications already waiting"))
     FAIL("summary");
   yyjson_doc_free(calls);
@@ -1043,6 +1048,7 @@ static void test_cli_first(void) {
   yyjson_mut_val *seen = yyjson_mut_arr(expect);
   yyjson_mut_arr_add_strcpy(expect, seen, "1");
   yyjson_mut_arr_add_strcpy(expect, seen, "2");
+  yyjson_mut_arr_add_strcpy(expect, seen, "3");
   yyjson_mut_obj_add_val(expect, root, "seen", seen);
   yyjson_doc *ed = yyjson_mut_doc_imut_copy(expect, NULL);
   yyjson_mut_doc_free(expect);
@@ -1055,6 +1061,57 @@ static void test_cli_first(void) {
   if (access(tmp, F_OK) == 0)
     FAIL("temp state remains");
   free(tmp);
+  sandbox_free(s);
+}
+static void test_cli_dependabot(void) {
+  begin("CLI only silences confirmed Dependabot PRs and skips lookups for seen threads and protected reasons");
+  const char *db =
+      "{\"items\":["
+      "{\"id\":\"1\",\"reason\":\"subscribed\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Bot update\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/1\"}},"
+      "{\"id\":\"2\",\"reason\":\"mention\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Bot mention\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/1\"}},"
+      "{\"id\":\"3\",\"reason\":\"team_mention\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Team mention\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/1\"}},"
+      "{\"id\":\"4\",\"reason\":\"security_alert\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Security alert\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/1\"}},"
+      "{\"id\":\"5\",\"reason\":\"subscribed\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Author unavailable\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/5\"}},"
+      "{\"id\":\"6\",\"reason\":\"subscribed\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Untrusted URL\","
+      "\"url\":\"https://example.com/repos/acme/widgets/pulls/1\"}},"
+      "{\"id\":\"7\",\"reason\":\"subscribed\",\"subject\":{\"type\":\"PullRequest\",\"title\":\"Human update\","
+      "\"url\":\"https://api.github.com/repos/acme/widgets/pulls/7\"}}],"
+      "\"authors\":{\"repos/acme/widgets/pulls/1\":\"dependabot[bot]\",\"repos/acme/widgets/pulls/7\":\"human\"}}";
+  Sandbox *s = sandbox_new(db);
+  CHECK(s && s->root);
+  sandbox_seed(s, "{\"seeded\":true,\"seen\":[]}");
+  Proc p = run_watch(s->env);
+  CHECK(cli_ok(&p));
+  proc_clear(&p);
+  yyjson_doc *calls = calls_doc(s);
+  CHECK(calls);
+  size_t lookups = 0, notices = 0, i, n;
+  yyjson_val *row;
+  yyjson_arr_foreach(yyjson_doc_get_root(calls), i, n, row) {
+    yyjson_val *kind = yyjson_obj_get(row, "kind");
+    yyjson_val *args = yyjson_obj_get(row, "args");
+    if (str_eq(kind, "gh") && i > 0)
+      lookups++;
+    if (str_eq(kind, "notify-send")) {
+      notices++;
+      const char *body = yyjson_get_str(yyjson_arr_get_last(args));
+      CHECK(body && !strstr(body, "Bot update"));
+    }
+  }
+  CHECK(lookups == 3 && notices == 6);
+  yyjson_doc_free(calls);
+  CHECK(unlink(s->log) == 0);
+  p = run_watch(s->env);
+  CHECK(cli_ok(&p));
+  proc_clear(&p);
+  calls = calls_doc(s);
+  CHECK(calls && yyjson_arr_size(yyjson_doc_get_root(calls)) == 1);
+  yyjson_doc_free(calls);
   sandbox_free(s);
 }
 static void test_cli_join(void) {
@@ -1154,9 +1211,9 @@ static void test_cli_errors(void) {
 static void test_cli_object(void) {
   begin("CLI supports object items and malformed saved JSON reseeds instead of replaying a burst");
   const char *db =
-      "{\"raw\":\"{\\\"items\\\":[{\\\"id\\\":\\\"5\\\",\\\"reason\\\":\\\"review_requested\\\","
+      "{\"raw\":\"[{\\\"items\\\":[{\\\"id\\\":\\\"5\\\",\\\"reason\\\":\\\"review_requested\\\","
       "\\\"repository\\\":{\\\"full_name\\\":\\\"acme/widgets\\\"},\\\"subject\\\":{\\\"title\\\":"
-      "\\\"Fix the parser\\\",\\\"url\\\":\\\"https://api.github.com/repos/acme/widgets/pulls/4\\\"}}]}\"}";
+      "\\\"Fix the parser\\\",\\\"url\\\":\\\"https://api.github.com/repos/acme/widgets/pulls/4\\\"}}]}]\"}";
   Sandbox *s = sandbox_new(db);
   CHECK(s && s->root);
   sandbox_seed(s, "{broken");
@@ -1228,6 +1285,7 @@ int main(void) {
   test_open();
   test_capture();
   test_cli_first();
+  test_cli_dependabot();
   test_cli_join();
   test_cli_repeat();
   test_cli_errors();

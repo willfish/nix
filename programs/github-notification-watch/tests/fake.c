@@ -124,6 +124,20 @@ int main(int argc, char **argv) {
     _exit(1);
   log_call(kind, argc, argv);
   if (!strcmp(kind, "gh")) {
+    if (argc == 7 && !strcmp(argv[1], "api") &&
+        !strcmp(argv[2], "--hostname") && !strcmp(argv[3], "github.com") &&
+        !strcmp(argv[5], "--jq") && !strcmp(argv[6], ".user.login")) {
+      const char *login =
+          yyjson_get_str(yyjson_obj_get(yyjson_obj_get(db, "authors"), argv[4]));
+      if (!login)
+        _exit(1);
+      write_all(STDOUT_FILENO, login, strlen(login));
+      write_all(STDOUT_FILENO, "\n", 1);
+      _exit(0);
+    }
+    if (argc != 5 || strcmp(argv[1], "api") || strcmp(argv[2], "--paginate") ||
+        strcmp(argv[3], "--slurp") || strcmp(argv[4], "notifications"))
+      _exit(1);
     if (yyjson_get_bool(yyjson_obj_get(db, "ghError")))
       write_all(STDERR_FILENO, "fake-private-diagnostic", 23);
     yyjson_val *raw = yyjson_obj_get(db, "raw");
@@ -132,9 +146,11 @@ int main(int argc, char **argv) {
         write_all(STDOUT_FILENO, yyjson_get_str(raw), yyjson_get_len(raw));
     } else {
       yyjson_val *items = yyjson_obj_get(db, "items");
+      yyjson_val *pages = yyjson_obj_get(db, "pages");
       yyjson_mut_doc *out = yyjson_mut_doc_new(NULL);
-      yyjson_mut_val *copy =
-          items ? yyjson_val_mut_copy(out, items) : yyjson_mut_arr(out);
+      yyjson_mut_val *copy = pages ? yyjson_val_mut_copy(out, pages) : yyjson_mut_arr(out);
+      if (!pages)
+        yyjson_mut_arr_add_val(copy, items ? yyjson_val_mut_copy(out, items) : yyjson_mut_arr(out));
       yyjson_mut_doc_set_root(out, copy);
       size_t n = 0;
       char *text = yyjson_mut_write(out, 0, &n);

@@ -142,6 +142,43 @@ static void add_notice(yyjson_mut_doc *doc, yyjson_mut_val *out,
   add_text(doc, item, "body", body);
   yyjson_mut_arr_append(out, item);
 }
+static bool dependabot_pull_request(yyjson_val *item, yyjson_val *subject,
+                                    gint64 deadline) {
+  if (!yyjson_equals_str(field(subject, "type"), "PullRequest"))
+    return false;
+
+  yyjson_val *reason = field(item, "reason");
+  if (yyjson_equals_str(reason, "mention") ||
+      yyjson_equals_str(reason, "team_mention") ||
+      yyjson_equals_str(reason, "security_alert"))
+    return false;
+
+  yyjson_val *url_value = field(subject, "url");
+  const char *url = yyjson_get_str(url_value);
+  const char prefix[] = "https://api.github.com/";
+  if (!url || strlen(url) != yyjson_get_len(url_value) ||
+      !g_str_has_prefix(url, prefix))
+    return false;
+
+  const char *endpoint = url + sizeof(prefix) - 1;
+  if (!g_regex_match_simple(
+          "\\Arepos/[a-zA-Z0-9-]+/(?!\\.{1,2}/)[a-zA-Z0-9_.-]+/pulls/[0-9]+\\z",
+          endpoint, 0, 0))
+    return false;
+
+  gint64 remaining_ms = (deadline - g_get_monotonic_time()) / 1000;
+  if (remaining_ms <= 0)
+    return false;
+
+  const char *argv[] = {"gh", "api", "--hostname", "github.com",
+                        endpoint, "--jq", ".user.login", NULL};
+  Capture *lookup = capture_wait(argv, MIN(remaining_ms, 3000));
+  bool ignored = lookup && lookup->ok && lookup->output &&
+                 !g_ascii_strcasecmp(g_strchomp(lookup->output),
+                                     "dependabot[bot]");
+  capture_free(lookup);
+  return ignored;
+}
 yyjson_mut_doc *plan(yyjson_val *items, yyjson_val *state) {
   if (!yyjson_is_arr(items) || (state && !yyjson_is_obj(state)))
     return NULL;
@@ -166,6 +203,7 @@ yyjson_mut_doc *plan(yyjson_val *items, yyjson_val *state) {
   GPtrArray *current =
       g_ptr_array_new_with_free_func((GDestroyNotify)g_bytes_unref);
   size_t fresh = 0;
+  gint64 lookup_deadline = g_get_monotonic_time() + 30 * G_TIME_SPAN_SECOND;
   yyjson_arr_foreach(items, i, n, v) {
     if (!yyjson_is_obj(v)) {
       g_ptr_array_free(current, true);
@@ -178,13 +216,15 @@ yyjson_mut_doc *plan(yyjson_val *items, yyjson_val *state) {
       continue;
     }
     g_ptr_array_add(current, id);
-    if (!seeded || g_hash_table_contains(seen, id))
+    if (seeded && g_hash_table_contains(seen, id))
+      continue;
+    yyjson_val *subject = field(v, "subject");
+    if (dependabot_pull_request(v, subject, lookup_deadline))
       continue;
     fresh++;
-    if (fresh > 8)
+    if (!seeded || fresh > 8)
       continue;
-    yyjson_val *subject = field(v, "subject"),
-               *repository = field(v, "repository");
+    yyjson_val *repository = field(v, "repository");
     yyjson_val *repo = field(repository, "full_name"),
                *title = field(subject, "title");
     if ((truth(repo) && (!yyjson_is_str(repo) || strlen(yyjson_get_str(repo)) !=
@@ -214,9 +254,9 @@ yyjson_mut_doc *plan(yyjson_val *items, yyjson_val *state) {
     g_free(body);
     g_free(url);
   }
-  if (!seeded && current->len) {
-    char *body = g_strdup_printf("%u unread notifications already waiting",
-                                 current->len);
+  if (!seeded && fresh) {
+    char *body = g_strdup_printf("%zu unread notifications already waiting",
+                                  fresh);
     add_notice(doc, out, body);
     g_free(body);
   } else if (fresh > 8) {

@@ -20,6 +20,37 @@ static void finished(Capture *capture, void *raw) {
     g_main_loop_quit(notice->poll->loop);
   g_free(notice);
 }
+static yyjson_doc *notification_items(yyjson_val *pages) {
+  if (!yyjson_is_arr(pages))
+    return NULL;
+
+  yyjson_mut_doc *doc = yyjson_mut_doc_new(NULL);
+  yyjson_mut_val *items = doc ? yyjson_mut_arr(doc) : NULL;
+  if (!items)
+    goto invalid;
+  yyjson_mut_doc_set_root(doc, items);
+  yyjson_val *page, *item;
+  size_t i, n;
+  yyjson_arr_foreach(pages, i, n, page) {
+    if (yyjson_is_obj(page)) {
+      page = field(page, "items");
+      if (!truth(page))
+        continue;
+    }
+    if (!yyjson_is_arr(page))
+      goto invalid;
+    size_t j, count;
+    yyjson_arr_foreach(page, j, count, item)
+      if (!yyjson_mut_arr_append(items, yyjson_val_mut_copy(doc, item)))
+        goto invalid;
+  }
+  yyjson_doc *result = yyjson_mut_doc_imut_copy(doc, NULL);
+  yyjson_mut_doc_free(doc);
+  return result;
+invalid:
+  yyjson_mut_doc_free(doc);
+  return NULL;
+}
 int main(void) {
   const char *home = g_getenv("HOME");
   if (!home)
@@ -33,7 +64,8 @@ int main(void) {
     g_free(path);
     return 1;
   }
-  const char *argv[] = {"gh", "api", "--paginate", "notifications", NULL};
+  const char *argv[] = {"gh", "api", "--paginate", "--slurp", "notifications",
+                        NULL};
   Capture *fetch = capture_wait(argv, 30000);
   if (!fetch || !fetch->ok || !fetch->output) {
     capture_free(fetch);
@@ -49,19 +81,12 @@ int main(void) {
     g_free(path);
     return 0;
   }
-  yyjson_val *items = yyjson_doc_get_root(response);
-  yyjson_doc *empty_read = NULL;
-  if (yyjson_is_obj(items)) {
-    items = field(items, "items");
-    if (!truth(items)) {
-      empty_read = yyjson_read("[]", 2, 0);
-      items = yyjson_doc_get_root(empty_read);
-    }
-  }
-  yyjson_mut_doc *planned = plan(items, yyjson_doc_get_root(state));
+  yyjson_doc *items = notification_items(yyjson_doc_get_root(response));
   yyjson_doc_free(response);
+  yyjson_mut_doc *planned =
+      plan(yyjson_doc_get_root(items), yyjson_doc_get_root(state));
+  yyjson_doc_free(items);
   yyjson_doc_free(state);
-  yyjson_doc_free(empty_read);
   if (!planned) {
     g_free(path);
     return 1;
