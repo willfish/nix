@@ -40,21 +40,38 @@ let
   tailscaleCli = pkgs.writeShellScript "tailscale-cli" ''
     exec -a tailscale ${pkgs.local.tailscale}/bin/.tailscaled-wrapped "$@"
   '';
-  bluetoothDevice = pkgs.writeShellApplication {
-    name = "omarchy-bluetooth-device";
+  bluetooth = pkgs.writeShellApplication {
+    name = "omarchy-bluetooth";
     runtimeInputs = [
+      helpers
       pkgs.bluez
       pkgs.coreutils
+      pkgs.gawk
+      pkgs.util-linux
       pkgs.blueman
     ];
     text = ''
       action=''${1:-}
-      address=''${2:-}
-      [[ $address =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || exit 2
+      shift || true
+      if [[ ''${1:-} == -- ]]; then
+        shift
+      fi
       case "$action" in
-        connect|disconnect) exec timeout 20 bluetoothctl "$action" "$address" ;;
-        forget) exec timeout 20 bluetoothctl remove "$address" ;;
-        pair) exec blueman-manager ;;
+        on|off|toggle)
+          exec omarchy-bluetooth-power "$action"
+          ;;
+        connect|disconnect|forget|pair)
+          address=''${1:-}
+          [[ $address =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] || exit 2
+          case "$action" in
+            connect|disconnect) exec timeout 20 bluetoothctl "$action" "$address" ;;
+            forget)
+              timeout 10 bluetoothctl disconnect "$address" >/dev/null 2>&1 || true
+              exec timeout 20 bluetoothctl remove "$address"
+              ;;
+            pair) exec blueman-manager ;;
+          esac
+          ;;
         *) exit 2 ;;
       esac
     '';
@@ -82,7 +99,7 @@ in
         patchAudio
         patchTailscale
         helpers
-        bluetoothDevice
+        bluetooth
         audioPackages
         environment
         ;

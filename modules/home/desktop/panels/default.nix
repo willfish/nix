@@ -195,7 +195,7 @@ let
       which
       tailscale
       panelControls.helpers
-      panelControls.bluetoothDevice
+      panelControls.bluetooth
       browser
       laptopClosed
       tailscaleSend
