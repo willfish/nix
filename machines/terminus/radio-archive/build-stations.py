@@ -30,9 +30,7 @@ import urllib.parse
 
 BASE = os.environ.get("RADIO_ARCHIVE_BASE", "/srv/media/radio-archive")
 TIERS = ("low", "medium", "high")
-# MagicDNS short name. tailscale0 is trusted, so this resolves off the LAN and
-# on it. Do not use terminus.local: that name only exists on the home network.
-STREAM_BASE = "http://terminus:8085"
+STREAM_BASE = "https://terminus.taile09696.ts.net:8443"
 # cliamp's resolveM3U rejects a plain playlist body over 1 MiB.
 CLIAMP_M3U_LIMIT = 1_000_000
 

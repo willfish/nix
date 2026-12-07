@@ -14,7 +14,7 @@ cat >"$work/station.m3u" <<'EOF'
 #EXTINF:258,Jeno Jando - Prelude and Fugue
 http://terminus:8085/audio/81293.mp3
 #EXTINF:297,Janos Sebestyen - Fantasia and Fugue
-http://terminus:8085/audio/49453.mp3
+https://terminus.taile09696.ts.net:8443/audio/49453.mp3
 EOF
 printf '#EXTM3U\n#EXTINF:-1,05 The Duke\nfile://%s/station.m3u\n' "$work" >"$work/index.m3u"
 printf '# radio-archive-generated\n[[track]]\npath = "nested.m3u"\n' >"$RADIO_ARCHIVE_PLAYLISTS/05 The Duke.toml"
@@ -24,7 +24,8 @@ printf '# personal playlist\n' >"$RADIO_ARCHIVE_PLAYLISTS/personal.toml"
 bash "$script"
 playlist="$RADIO_ARCHIVE_PLAYLISTS/05 The Duke.toml"
 [[ $(grep -c '^\[\[track\]\]' "$playlist") == 2 ]]
-grep -qxF 'path = "http://terminus:8085/audio/81293.mp3"' "$playlist"
+grep -qxF 'path = "https://terminus.taile09696.ts.net:8443/audio/81293.mp3"' "$playlist"
+grep -qxF 'path = "https://terminus.taile09696.ts.net:8443/audio/49453.mp3"' "$playlist"
 grep -qxF 'duration_secs = 258' "$playlist"
 if grep -q '\.m3u' "$playlist"; then
   echo 'FAIL: playlist contains a nested M3U instead of songs' >&2

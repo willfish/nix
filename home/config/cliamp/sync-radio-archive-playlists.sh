@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-index=${RADIO_ARCHIVE_INDEX:-http://terminus:8085/playlists/index.m3u}
+archive=https://terminus.taile09696.ts.net:8443
+legacy_archive=http://terminus:8085
+index=${RADIO_ARCHIVE_INDEX:-$archive/playlists/index.m3u}
 dest=${RADIO_ARCHIVE_PLAYLISTS:-${CLIAMP_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cliamp}/playlists}
 mark='# radio-archive-generated'
 
@@ -18,6 +20,13 @@ if ! grep -q '^#EXTM3U' "$work/index.m3u"; then
   echo 'radio archive index invalid; keeping existing playlists' >&2
   exit 1
 fi
+
+# Playlists generated before the HTTPS migration still use the old origin.
+update_archive_links() {
+  sed -i "s|^$legacy_archive/|$archive/|" "$1"
+}
+
+update_archive_links "$work/index.m3u"
 
 declare -A seen=()
 title=''
@@ -42,6 +51,7 @@ while IFS= read -r line || [[ -n $line ]]; do
       failed=$((failed + 1))
       continue
     fi
+    update_archive_links "$work/station.m3u"
     # TOML track URLs are not expanded by cliamp. Import the actual songs,
     # in an isolated config so a failed refresh cannot replace a cached list.
     rm -f -- "$work/config/playlists/station.toml"

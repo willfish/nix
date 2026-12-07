@@ -21,7 +21,7 @@ sudo bash /etc/radio-archive/verify-remote-sizes.sh 8
 This writes `work/remote_size_mismatch.txt` under the archive root. Keep the
 worker count modest because the upstream bucket also serves the live player.
 
-[The server](../media-http.nix) exposes `http://terminus:8085` on the tailnet.
+[The archive](https://terminus.taile09696.ts.net:8443/) is served over HTTPS on the tailnet.
 In cliamp, open the imported station playlist (`L`), rather than playing a row
 from `playlists/index.m3u`. The index points to playlists, and cliamp treats
 those rows as streams. If the serving address changes, rebuild stations with

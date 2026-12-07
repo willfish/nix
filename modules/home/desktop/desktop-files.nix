@@ -93,6 +93,7 @@ in
           pkgs.curl
           pkgs.coreutils
           pkgs.gnugrep
+          pkgs.gnused
         ]
       }:$PATH \
         ${pkgs.bash}/bin/bash ${configDir}/cliamp/sync-radio-archive-playlists.sh || true
