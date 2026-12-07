@@ -583,6 +583,23 @@
         "type": "github"
       }
     },
+    "mcp-remote-go-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1789622004,
+        "narHash": "sha256-PPTnccCq7a4tbkq54XrvqeogXO0/8wq61uS6GgmfKTA=",
+        "owner": "naotama2002",
+        "repo": "mcp-remote-go",
+        "rev": "983541e6584e8b055d97b1cb3806bdfebf51b518",
+        "type": "github"
+      },
+      "original": {
+        "owner": "naotama2002",
+        "repo": "mcp-remote-go",
+        "rev": "983541e6584e8b055d97b1cb3806bdfebf51b518",
+        "type": "github"
+      }
+    },
     "mux": {
       "inputs": {
         "flake-utils": "flake-utils_2",
@@ -1274,6 +1291,7 @@
         "inference-optimisation-skill-source": "inference-optimisation-skill-source",
         "llm-agents": "llm-agents",
         "mcp-dap-source": "mcp-dap-source",
+        "mcp-remote-go-source": "mcp-remote-go-source",
         "mux": "mux",
         "newrelic-mcp": "newrelic-mcp",
         "nix-config": "nix-config",

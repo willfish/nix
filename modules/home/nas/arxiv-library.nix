@@ -94,23 +94,16 @@ in
 
     home.file.".local/bin/mcp-arxiv" = lib.mkIf (mode != "off") {
       executable = true;
-      text = ''
-        #!${pkgs.bash}/bin/bash
-        set -euo pipefail
-        ${
-          if isServer then
-            ''
-              export ARXIV_DATABASE=${root}/library.sqlite3
-              exec ${pkgs.local.arxiv-mcp}/bin/arxiv-mcp
-            ''
-          else
-            ''
-              exec ${pkgs.openssh}/bin/ssh -T -o BatchMode=yes -o ConnectTimeout=10 \
-                -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-                william@terminus.fritz.box /home/william/.local/bin/mcp-arxiv
-            ''
-        }
-      '';
+      text =
+        if isServer then
+          ''
+            #!${pkgs.bash}/bin/bash
+            set -euo pipefail
+            export ARXIV_DATABASE=${root}/library.sqlite3
+            exec ${pkgs.local.arxiv-mcp}/bin/arxiv-mcp
+          ''
+        else
+          import ./terminus-mcp-ssh.nix { inherit lib pkgs; } "/home/william/.local/bin/mcp-arxiv";
     };
 
     systemd.user.services = lib.mkIf isServer {

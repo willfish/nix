@@ -23,9 +23,13 @@ paths for cache reuse.
 
 - `hermes-agent` uses a fixed revision. Change it only after checking the local
   Hermes packaging and configuration against the new revision.
-- Scheduled Linux cleanup uses a locally patched nh 4.4.2 that preserves the
-  selected profile generation during rollback. Remove the patch when the
-  upstream package passes the included old-selected-generation regression.
+- `mcp-remote-go-source` is pinned to the newest commit that builds with NixOS
+  26.05's Go 1.26 (upstream HEAD requires Go 1.27). Move it back to floating
+  once the host channel supplies Go 1.27.
+- Both NixOS and Home Manager consume a locally patched `nh` 4.4.2 via
+  `flake/overlay.nix` that preserves the selected profile generation during
+  rollback. Remove the patch when the upstream package passes the included
+  old-selected-generation regression.
 - `agent-browser-source` and `hex` use release tags. Upgrade them deliberately,
   including their local wrappers and configuration.
 - `omarchy-greeter` retains the SDDM and Plymouth assets from before upstream's

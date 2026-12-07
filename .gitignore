@@ -16,7 +16,3 @@ sessions
 .playwright-mcp
 
 metadata
-*.py
-
-# Archive tooling is owned source, not scratch.
-!machines/terminus/radio-archive/*.py

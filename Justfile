@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # Show capacity and basic health for every reachable host, or one named host.
 health host="":
     #!/usr/bin/env bash
+    set -euo pipefail
     selected='{{ host }}'
     if [ -n "$selected" ]; then
       hosts=("$selected")
@@ -18,7 +19,7 @@ health host="":
       if [ "$normalized_host" = "$local_host" ]; then
         target="local"
       else
-        for candidate in "$host_name.local" "$host_name"; do
+        for candidate in "$host_name.local" "$host_name.fritz.box" "$host_name"; do
           if nc -z -w 1 "$candidate" 22 </dev/null >/dev/null 2>&1; then
             target="$candidate"
             break
@@ -69,20 +70,18 @@ health host="":
           else
             echo "Failed units: none"
           fi
+          scrub_timers="$(systemctl list-timers --all --no-legend --no-pager 2>/dev/null | grep 'zfs-scrub' || true)"
+          if [ -n "$scrub_timers" ]; then
+            printf "ZFS scrub timers:\n%s\n" "$scrub_timers"
+          fi
+          if systemctl cat smartd.service >/dev/null 2>&1; then
+            printf "smartd: %s\n" "$(systemctl is-active smartd.service)"
+          fi
         else
           echo "Failed units: not applicable (no systemd)"
         fi
         if command -v zpool >/dev/null 2>&1; then
           zpool status -x
-        fi
-        if command -v systemctl >/dev/null 2>&1; then
-          scrub_timers="$(systemctl list-timers --all --no-legend --no-pager 2>/dev/null | grep 'zfs-scrub' || true)"
-          if [ -n "$scrub_timers" ]; then
-            printf "ZFS scrub timers:\n%s\n" "$scrub_timers"
-          fi
-        fi
-        if systemctl cat smartd.service >/dev/null 2>&1; then
-          printf "smartd: %s\n" "$(systemctl is-active smartd.service)"
         fi
     REMOTE
     done
@@ -95,13 +94,19 @@ health host="":
 # Run detailed Terminus ZFS and physical-disk checks (prompts for remote sudo).
 terminus-health:
     #!/usr/bin/env bash
+    set -euo pipefail
     local_host="$(hostname -s | tr '[:upper:]' '[:lower:]')"
+    target=""
     if [ "$local_host" = "terminus" ]; then
       target="local"
-    elif nc -z -w 1 terminus.local 22 </dev/null >/dev/null 2>&1; then
-      target="terminus.local"
     else
-      target="terminus"
+      for candidate in terminus.local terminus.fritz.box terminus; do
+        if nc -z -w 1 "$candidate" 22 </dev/null >/dev/null 2>&1; then
+          target="$candidate"
+          break
+        fi
+      done
+      target="${target:-terminus}"
     fi
     if [ "$target" = "local" ]; then
       runner=(bash -c)
@@ -109,14 +114,32 @@ terminus-health:
       runner=(ssh -t -o ConnectTimeout=5 -o HostKeyAlias=terminus "$target")
     fi
     "${runner[@]}" '
+      set -euo pipefail
       duf --only local --output mountpoint,size,used,avail,usage
       systemctl list-timers --all --no-pager zfs-scrub.timer
       systemctl is-active smartd.service
       sudo zpool status tank
-      echo "== /dev/sda =="; sudo smartctl -H /dev/sda
-      echo "== /dev/sdb =="; sudo smartctl -H /dev/sdb
-      echo "== /dev/nvme0 =="; sudo smartctl -H /dev/nvme0
+      mapfile -t disks < <(sudo smartctl --scan-open | awk "{print \$1}")
+      if [ "${#disks[@]}" -eq 0 ]; then
+        disks=(/dev/sda /dev/sdb /dev/nvme0)
+      fi
+      for disk in "${disks[@]}"; do
+        printf "== %s ==\n" "$disk"
+        sudo smartctl -H "$disk"
+      done
     '
+
+# Audit the public skill catalogue, deployment parity, and freshness markers.
+audit-skills:
+    nix run .#audit-skills -- --root .
+
+# Run offline regression tests for repository scripts.
+test:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    git_cleanup="$(nix build --no-link --print-out-paths .#git-cleanup)/bin/git-cleanup"
+    bash tests/git-cleanup.sh "$git_cleanup"
+    bash tests/hypr-session.sh
 
 # Report pinned upstreams that trail their repositories.
 status *ARGS:

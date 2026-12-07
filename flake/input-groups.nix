@@ -63,6 +63,7 @@ let
       "agent-browser-source"
       "hermes-agent"
       "hex"
+      "mcp-remote-go-source"
       "omarchy-greeter"
     ];
   };

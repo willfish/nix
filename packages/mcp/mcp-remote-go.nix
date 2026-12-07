@@ -1,20 +1,18 @@
 {
   lib,
   buildGoModule,
-  fetchFromGitHub,
+  source,
 }:
 buildGoModule rec {
   pname = "mcp-remote-go";
-  version = "0.2.3-unstable-2026-09-17";
+  # flake.lock owns the revision, so the version follows the locked commit date.
+  version =
+    let
+      d = source.lastModifiedDate;
+    in
+    "0.2.3-unstable-${builtins.substring 0 4 d}-${builtins.substring 4 2 d}-${builtins.substring 6 2 d}";
 
-  src = fetchFromGitHub {
-    owner = "naotama2002";
-    repo = "mcp-remote-go";
-    # Newest commit that still builds with NixOS 26.05's Go 1.26.
-    # HEAD requires Go 1.27.
-    rev = "983541e6584e8b055d97b1cb3806bdfebf51b518";
-    hash = "sha256-PPTnccCq7a4tbkq54XrvqeogXO0/8wq61uS6GgmfKTA=";
-  };
+  src = source;
   vendorHash = "sha256-CjlrMGRHnF4B5gEsExFcr7FkL8LDukWQHhzLEm+zHBw=";
   # Explicit bearer headers must take precedence over cached interactive OAuth.
   patches = [ ./mcp-remote-go-auth.patch ];
@@ -24,7 +22,7 @@ buildGoModule rec {
     "-s"
     "-w"
     "-X main.version=${version}"
-    "-X main.gitCommit=${src.rev}"
+    "-X main.gitCommit=${source.rev}"
   ];
 
   doCheck = false;

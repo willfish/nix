@@ -61,22 +61,15 @@ in
 
     home.file.".local/bin/mcp-books" = lib.mkIf enabled {
       executable = true;
-      text = ''
-        #!${pkgs.bash}/bin/bash
-        set -euo pipefail
-        ${
-          if isServer then
-            ''
-              exec ${package}/bin/book-library --root ${lib.escapeShellArg root} mcp
-            ''
-          else
-            ''
-              exec ${pkgs.openssh}/bin/ssh -T -o BatchMode=yes -o ConnectTimeout=10 \
-                -o ServerAliveInterval=30 -o ServerAliveCountMax=3 \
-                william@terminus.fritz.box /home/william/.local/bin/mcp-books
-            ''
-        }
-      '';
+      text =
+        if isServer then
+          ''
+            #!${pkgs.bash}/bin/bash
+            set -euo pipefail
+            exec ${package}/bin/book-library --root ${lib.escapeShellArg root} mcp
+          ''
+        else
+          import ./terminus-mcp-ssh.nix { inherit lib pkgs; } "/home/william/.local/bin/mcp-books";
     };
 
     home.file.".local/bin/mcp-books-local" = lib.mkIf (enabled && isLocalClient) {

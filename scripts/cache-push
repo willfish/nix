@@ -2,7 +2,7 @@
 # Push store paths to the terminus binary cache and root them against GC.
 # Terminus enforces require-sigs, so paths are signed with the cache key
 # (decrypted from the private nix-config checkout) before copying; harmonia
-# also re-signs narinfo when serving. Roots expire after 14 days via the
+# also re-signs narinfo when serving. Roots expire after 7 days via the
 # cache-gcroot-prune timer on terminus.
 set -euo pipefail
 set +x
@@ -21,7 +21,7 @@ fi
 
 ssh_args=(-o BatchMode=yes -o ConnectTimeout=3 -o HostKeyAlias=terminus)
 target=""
-for candidate in terminus.local terminus; do
+for candidate in terminus.local terminus.fritz.box terminus; do
   if nc -z -w 1 "$candidate" 22 </dev/null >/dev/null 2>&1; then
     target="$candidate"
     break
@@ -33,16 +33,14 @@ if [ -z "$target" ]; then
 fi
 
 paths=()
+store_path_re='^/nix/store/[0-9a-z]{32}-[A-Za-z0-9+._?=-]+$'
 for arg in "$@"; do
-  case "$arg" in
-    /nix/store/*) ;;
-    *)
-      echo "cache-push: not a store path: $arg" >&2
-      exit 64
-      ;;
-  esac
   # Realise first so local result symlinks and .drv outputs all exist.
   path="$(readlink -f "$arg")"
+  if [[ ! $path =~ $store_path_re ]]; then
+    echo "cache-push: not a valid store path: $arg ($path)" >&2
+    exit 64
+  fi
   nix-store --realise "$path" >/dev/null
   paths+=("$path")
 done

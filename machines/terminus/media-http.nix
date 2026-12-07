@@ -62,6 +62,6 @@ in
   # design, so the web server user needs the same membership as Audiobookshelf.
   users.users.nginx.extraGroups = [ "users" ];
 
-  # Tailnet only, same pattern as the binary cache. tailscale0 is trusted,
-  # so this port stays closed on the LAN. Players use http://terminus:8085.
+  # Tailnet only, same pattern as the binary cache. nginx binds loopback 8085
+  # and Caddy fronts it over PQ TLS 1.3 at https://terminus.taile09696.ts.net:8443.
 }

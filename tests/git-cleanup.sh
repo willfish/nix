@@ -75,8 +75,9 @@ printf 'landed config\n' >"$scratch/landed/.envrc"
 [[ $("$REAL_GIT" -C "$scratch/landed" status --porcelain --untracked-files=all -- .envrc) == '?? .envrc' ]]
 
 # Keep Git operations real, but make origin identity and GitHub replies offline.
-cat >"$scratch/bin/git" <<'GIT'
-#!/usr/bin/env bash
+{
+  printf '#!%s\n' "$BASH"
+  cat <<'GIT'
 set -euo pipefail
 if [[ "$*" == 'remote get-url origin' ]]; then
   printf '%s\n' 'git@github.com:example/project.git'
@@ -91,8 +92,10 @@ if [[ "${1:-}" == worktree && "${2:-}" == remove && "${3:-}" == --force ]]; then
 fi
 exec "$REAL_GIT" "$@"
 GIT
-cat >"$scratch/bin/gh" <<'GH'
-#!/usr/bin/env bash
+} >"$scratch/bin/git"
+{
+  printf '#!%s\n' "$BASH"
+  cat <<'GH'
 set -euo pipefail
 [[ "$1 $2" == 'pr list' ]]
 shift 2
@@ -112,6 +115,7 @@ case "$branch" in
   *) jq . "$CLEANUP_FIXTURES/$branch.json" ;;
 esac
 GH
+} >"$scratch/bin/gh"
 chmod +x "$scratch/bin/git" "$scratch/bin/gh"
 PATH="$scratch/bin:$PATH" "$cleanup"
 [[ ! -d "$scratch/closed" ]]
@@ -131,8 +135,9 @@ printf '%s\n' 'PASS: closed and envrc checkouts removed, branches retained, unsa
 # Fish can navigate to a linked default-branch checkout before running cleanup.
 # Stub only the packaged wtclean boundary to verify primary-repo dispatch.
 export EXPECTED_PRIMARY="$scratch/repo" ROUTE_LOG="$scratch/route.log"
-cat >"$scratch/bin/wtclean-route" <<'ROUTE'
-#!/usr/bin/env bash
+{
+  printf '#!%s\n' "$BASH"
+  cat <<'ROUTE'
 set -euo pipefail
 case "$1" in
   --check-repo) [[ "$2" == "$EXPECTED_PRIMARY" ]] ;;
@@ -140,6 +145,7 @@ case "$1" in
   *) exit 2 ;;
 esac
 ROUTE
+} >"$scratch/bin/wtclean-route"
 chmod +x "$scratch/bin/wtclean-route"
 sed -E "s@/nix/store/[^/]+-wtclean/bin/wtclean@$scratch/bin/wtclean-route@g" "$cleanup" >"$scratch/routed-cleanup"
 chmod +x "$scratch/routed-cleanup"

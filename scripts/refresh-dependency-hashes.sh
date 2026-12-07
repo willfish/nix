@@ -5,12 +5,14 @@ opencode=false
 pi_mcp_adapter=false
 slack_mcp=false
 mcp_dap=false
+mcp_remote_go=false
 ttfx=false
 if (($# == 0)); then
   opencode=true
   pi_mcp_adapter=true
   slack_mcp=true
   mcp_dap=true
+  mcp_remote_go=true
   ttfx=true
 fi
 for input in "$@"; do
@@ -20,6 +22,7 @@ for input in "$@"; do
     pi_mcp_adapter=true
     slack_mcp=true
     mcp_dap=true
+    mcp_remote_go=true
     ttfx=true
     ;;
   opencode-source | nixpkgs-unstable)
@@ -34,13 +37,16 @@ for input in "$@"; do
   mcp-dap-source)
     mcp_dap=true
     ;;
+  mcp-remote-go-source)
+    mcp_remote_go=true
+    ;;
   ttfx-source)
     ttfx=true
     ;;
   esac
 done
 
-if ! "$opencode" && ! "$pi_mcp_adapter" && ! "$slack_mcp" && ! "$mcp_dap" && ! "$ttfx"; then
+if ! "$opencode" && ! "$pi_mcp_adapter" && ! "$slack_mcp" && ! "$mcp_dap" && ! "$mcp_remote_go" && ! "$ttfx"; then
   exit 0
 fi
 
@@ -99,6 +105,9 @@ if "$slack_mcp"; then
 fi
 if "$mcp_dap"; then
   refresh_hash .#mcp-dap-server.goModules packages/mcp/mcp-dap-server.nix vendorHash
+fi
+if "$mcp_remote_go"; then
+  refresh_hash .#mcp-remote-go.goModules packages/mcp/mcp-remote-go.nix vendorHash
 fi
 if "$ttfx" && [[ $system == *-linux ]]; then
   refresh_hash .#ttfx.cargoDeps packages/ttfx/default.nix cargoHash

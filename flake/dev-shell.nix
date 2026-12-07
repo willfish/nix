@@ -67,7 +67,33 @@
       };
     in
     {
-      checks.pre-commit = preCommitCheck;
+      checks = {
+        pre-commit = preCommitCheck;
+        git-cleanup =
+          pkgs.runCommand "check-git-cleanup"
+            {
+              nativeBuildInputs = [
+                pkgs.git
+                pkgs.jq
+              ];
+            }
+            ''
+              ${pkgs.bash}/bin/bash ${inputs.self}/tests/git-cleanup.sh ${pkgs.local.git-cleanup}/bin/git-cleanup
+              touch "$out"
+            '';
+        hypr-session =
+          pkgs.runCommand "check-hypr-session"
+            {
+              nativeBuildInputs = [
+                pkgs.diffutils
+                pkgs.jq
+              ];
+            }
+            ''
+              ${pkgs.bash}/bin/bash ${inputs.self}/tests/hypr-session.sh
+              touch "$out"
+            '';
+      };
 
       treefmt = {
         flakeCheck = false;

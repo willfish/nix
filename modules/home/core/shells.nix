@@ -44,8 +44,8 @@ let
     tg = "terragrunt";
   }
   // lib.optionalAttrs (stdenv.isLinux && config.features.desktop) {
-    pbcopy = "xclip -selection clipboard";
-    pbpaste = "xclip -selection clipboard -o";
+    pbcopy = "wl-copy";
+    pbpaste = "wl-paste";
   };
   git-cm = pkgs.writeShellScriptBin "git-cm" ''
     set -euo pipefail
@@ -106,7 +106,7 @@ in
     shellAliases = aliases;
     initExtra = ''
       __storage_costs_after_nh_switch() {
-        local script="$HOME/.dotfiles/scripts/nix-storage-costs"
+        local script=${lib.escapeShellArg "${config.dotfiles.sourceDirectory}/scripts/nix-storage-costs"}
         if [ ! -x "$script" ]; then
           printf '\nStorage-cost callback skipped: %s is not executable\n' "$script" >&2
           return 0
@@ -232,7 +232,7 @@ in
       '';
 
       __storage_costs_after_nh_switch = ''
-        set -l script "$HOME/.dotfiles/scripts/nix-storage-costs"
+        set -l script ${lib.escapeShellArg "${config.dotfiles.sourceDirectory}/scripts/nix-storage-costs"}
         if not test -x "$script"
           echo
           echo "Storage-cost callback skipped: $script is not executable" >&2

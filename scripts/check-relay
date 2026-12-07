@@ -5,8 +5,19 @@ if [[ $# -gt 1 || ${1:-} == -* ]]; then
   echo 'usage: check-relay [USER@SSH_HOST]' >&2
   exit 64
 fi
-target=${1:-william@relay.fritz.box}
 ssh_options=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3)
+if [[ $# -eq 1 ]]; then
+  target=$1
+else
+  target=""
+  for candidate in relay.local relay.fritz.box relay; do
+    if ssh -o BatchMode=yes -o ConnectTimeout=2 "william@$candidate" true </dev/null >/dev/null 2>&1; then
+      target="william@$candidate"
+      break
+    fi
+  done
+  target=${target:-william@relay.fritz.box}
+fi
 
 # Nix's source snapshot includes tracked edits but excludes .git and untracked files.
 source=$(nix flake metadata --no-update-lock-file --json . | jq -er .path)

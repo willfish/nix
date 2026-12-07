@@ -108,6 +108,11 @@
       url = "github:go-delve/mcp-dap-server";
       flake = false;
     };
+    # Newest commit that still builds with NixOS 26.05's Go 1.26; HEAD requires Go 1.27.
+    mcp-remote-go-source = {
+      url = "github:naotama2002/mcp-remote-go/983541e6584e8b055d97b1cb3806bdfebf51b518";
+      flake = false;
+    };
     omapager-source = {
       url = "github:njpatel/omapager";
       flake = false;

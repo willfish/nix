@@ -12,8 +12,9 @@ export HYPR_SESSION_MENU_FILE="$scratch/menu.tsv"
 export HYPR_SESSION_FUZZEL_CONFIG=/dev/null
 export HYPR_SESSION_STOP_LOCAL_LLM=1
 printf 'Lock\tlock\t0\tlock\nSuspend\tsuspend\t0\tsuspend\nHibernate\thibernate\t0\thibernate\n' >"$HYPR_SESSION_MENU_FILE"
-cat >"$scratch/bin/command-stub" <<'STUB'
-#!/usr/bin/env bash
+{
+  printf '#!%s\n' "$BASH"
+  cat <<'STUB'
 set -euo pipefail
 name=${0##*/}
 case "$name" in
@@ -62,6 +63,7 @@ case "$name" in
   *) exit 99 ;;
 esac
 STUB
+} >"$scratch/bin/command-stub"
 chmod +x "$scratch/bin/command-stub"
 for command in notify-send hypr-lock fuzzel omarchy-local-ai systemctl docker; do
   ln -s command-stub "$scratch/bin/$command"

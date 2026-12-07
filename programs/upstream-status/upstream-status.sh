@@ -123,23 +123,60 @@ done < <(
 )
 
 echo
-printf '%-30s %-10s %-10s %s\n' PACKAGE PINNED LATEST SOURCE
+printf '%-30s %-10s %-18s %s\n' PACKAGE PINNED LATEST SOURCE
 report_package() {
   local label=$1 pinned=$2 latest=$3 source=$4
   local state=current
-  if [[ -z $latest ]]; then
+  if [[ $latest == manual ]]; then
+    state=manual
+  elif [[ -z $latest ]]; then
     state=unavailable
   elif [[ $pinned != "$latest" ]]; then
     state="behind $latest"
     behind=$((behind + 1))
   fi
-  printf '%-30s %-10s %-10s %s\n' "$label" "${pinned:--}" "$state" "$source"
+  printf '%-30s %-10s %-18s %s\n' "$label" "${pinned:--}" "$state" "$source"
+}
+
+npm_latest() {
+  local pkg=$1
+  curl -LfsS "https://registry.npmjs.org/$pkg/latest" 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true
+}
+
+pypi_latest() {
+  local pkg=$1
+  curl -LfsS "https://pypi.org/pypi/$pkg/json" 2>/dev/null | jq -r '.info.version // empty' 2>/dev/null || true
+}
+
+nix_first_match() {
+  local file=$1 regex=$2
+  sed -nE "s|$regex|\1|p" "$file" | head -n 1
 }
 
 report_package brave-search-mcp-server \
   "$(jq -r '.version' "$flake_dir/packages/mcp/brave-search-mcp-package.json")" \
-  "$(curl -LfsS 'https://registry.npmjs.org/@brave%2fbrave-search-mcp-server/latest' 2>/dev/null | jq -r '.version // empty' 2>/dev/null || true)" \
+  "$(npm_latest '@brave%2fbrave-search-mcp-server')" \
   npm:@brave/brave-search-mcp-server
+
+report_package opencode-agy-acp \
+  "$(nix_first_match "$flake_dir/packages/opencode/agy-acp.nix" '^[[:space:]]*version = "([^"]+)";.*')" \
+  "$(npm_latest 'agy-acp-opencode-provider')" \
+  npm:agy-acp-opencode-provider
+
+report_package agy-acp-ai-sdk-provider \
+  "$(nix_first_match "$flake_dir/packages/opencode/agy-acp.nix" '.*@ai-sdk/provider/-/provider-([0-9.]+)\.tgz.*')" \
+  "$(npm_latest '@ai-sdk%2fprovider')" \
+  npm:@ai-sdk/provider
+
+report_package telegram-mcp-telethon \
+  "$(nix_first_match "$flake_dir/packages/mcp/telegram-mcp.nix" '^[[:space:]]*version = "([0-9.]+)";.*')" \
+  "$(pypi_latest 'telethon')" \
+  pypi:telethon
+
+report_package antigravity-cli \
+  "$(nix_first_match "$flake_dir/packages/antigravity-cli/default.nix" '^[[:space:]]*version = "([^"]+)";.*')" \
+  manual \
+  gcs:antigravity-cli
 
 if [[ $check == true ]] && ((behind > 0)); then
   exit 1

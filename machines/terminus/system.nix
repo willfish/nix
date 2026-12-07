@@ -11,7 +11,7 @@ let
   # GC-root them, nothing else. Every path argument is strictly validated
   # before use; the key gets no shell, pty, or forwarding.
   cachePushRestrict = pkgs.writeShellScript "cache-push-restrict" ''
-    set -eu
+    set -efu
 
     nix_store="${config.nix.package}/bin/nix-store"
     roots=/nix/var/nix/gcroots/cache

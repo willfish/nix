@@ -178,6 +178,7 @@ managed_files=(
   packages/mcp/pi-mcp-adapter.nix
   packages/mcp/slack-mcp-server.nix
   packages/mcp/mcp-dap-server.nix
+  packages/mcp/mcp-remote-go.nix
   packages/ttfx/default.nix
   packages/mcp/brave-search-mcp-package.json
   packages/mcp/brave-search-mcp-package-lock.json

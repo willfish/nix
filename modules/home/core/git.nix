@@ -15,7 +15,7 @@ let
     "-o IdentityFile=${config.home.homeDirectory}/.ssh/id_ed25519"
   ];
   gitBranches = pkgs.local.git-branches;
-  gitWithWorktreeDirenv = pkgs.writeShellScriptBin "git" ''
+  gitWrapper = pkgs.writeShellScript "git-wrapper" ''
     set -euo pipefail
 
     real_git="${pkgs.git}/bin/git"
@@ -93,11 +93,47 @@ let
       [ -e "/tmp/pg-$worktree_id" ] && return 0
       [ -e "/tmp/pg-$worktree_id.pid" ] && return 0
       [ -e "$HOME/.local/share/yarn/worktrees/$worktree_id/.worktree-initialized" ] && return 0
+      [ -e "$HOME/.local/share/yarn/worktrees/$worktree_id" ] && return 0
       [ -e "$HOME/.local/share/gem/worktrees/$worktree_id/.worktree-initialized" ] && return 0
       [ -e "$HOME/.local/share/gem/worktrees/$worktree_id" ] && return 0
       [ -e "$HOME/.cache/bundle/worktrees/$worktree_id" ] && return 0
 
       return 1
+    }
+
+    stop_worktree_postgres() {
+      local pgdata="$1" ctl="" exe="" _rest="" status=0
+
+      if [ -f "$pgdata/postmaster.opts" ]; then
+        read -r exe _rest < "$pgdata/postmaster.opts" || true
+        exe="''${exe#\"}"
+        exe="''${exe%\"}"
+        if [[ "$exe" =~ ^/nix/store/[a-zA-Z0-9.+_-]+/bin/postgres$ ]] && [ -x "''${exe%/*}/pg_ctl" ]; then
+          ctl="''${exe%/*}/pg_ctl"
+        fi
+      fi
+      if [ -z "$ctl" ]; then
+        ctl="$(command -v pg_ctl 2>/dev/null || true)"
+      fi
+      if [ -z "$ctl" ]; then
+        echo "Git completed, but pg_ctl is unavailable; retaining PostgreSQL state in $pgdata" >&2
+        return 1
+      fi
+
+      "$ctl" status -D "$pgdata" >/dev/null 2>&1 || status=$?
+      case "$status" in
+        0)
+          if ! "$ctl" stop -D "$pgdata" -s -m fast; then
+            echo "Git completed, but PostgreSQL did not stop; retaining state in $pgdata" >&2
+            return 1
+          fi
+          ;;
+        3) ;;
+        *)
+          echo "Git completed, but PostgreSQL status could not be verified; retaining state in $pgdata" >&2
+          return 1
+          ;;
+      esac
     }
 
     cleanup_worktree_state_by_id() {
@@ -112,15 +148,13 @@ let
       echo "Cleaning stale worktree state $worktree_id" >&2
 
       if [ -d "$pgdata" ] && { [ -f "$pgdata/postmaster.pid" ] || [ -f "$pidfile" ]; }; then
-        if ! ${pkgs.postgresql}/bin/pg_ctl stop -D "$pgdata" -s -m fast; then
-          echo "Git completed, but PostgreSQL did not stop; retaining state in $pgdata" >&2
-          return 1
-        fi
+        stop_worktree_postgres "$pgdata" || return 1
       fi
 
       rm -f "$pidfile"
       rm -rf "$pghost" \
         "$pgdata" \
+        "$HOME/.local/share/yarn/worktrees/$worktree_id" \
         "$HOME/.local/share/gem/worktrees/$worktree_id" \
         "$HOME/.cache/bundle/worktrees/$worktree_id"
     }
@@ -235,6 +269,15 @@ let
 
     exec "$real_git" "$@"
   '';
+  gitWithWorktreeDirenv = pkgs.symlinkJoin {
+    name = "git-${pkgs.git.version}-with-worktree-direnv";
+    paths = [ pkgs.git ];
+    postBuild = ''
+      rm "$out/bin/git"
+      ln -s ${gitWrapper} "$out/bin/git"
+    '';
+    inherit (pkgs.git) meta;
+  };
 in
 {
   programs.git = {

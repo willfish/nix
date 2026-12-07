@@ -9,89 +9,7 @@ in
   perSystem =
     { lib, pkgs, ... }:
     let
-      sharedPackages = [
-        "activation-dbus"
-        "agent-browser"
-        "agent-usage"
-        "arxiv-mcp"
-        "arxiv-status"
-        "audiobook-library"
-        "audit-skills"
-        "aws-access-portal"
-        "brave"
-        "brave-search-mcp-server"
-        "check-flake-lock-update"
-        "claude-code"
-        "cliamp"
-        "color-contrast"
-        "daily-agenda"
-        "daily-launcher"
-        "darwin-deployment"
-        "ecs"
-        "git-branches"
-        "git-cleanup"
-        "github-notification-watch"
-        "herdr"
-        "hermes-agent"
-        "hermes-config"
-        "himalaya-mcp"
-        "import-omarchy-community"
-        "launcher-projects"
-        "mcp-dap-server"
-        "mcp-nixos"
-        "mcp-remote-go"
-        "mcp-update"
-        "mux"
-        "newrelic-mcp"
-        "nix-storage-report"
-        "opencode"
-        "opencode-adapt"
-        "outlook-mcp"
-        "pi"
-        "pi-config"
-        "pi-mcp-adapter"
-        "pi-prompt-history"
-        "pi-token-report"
-        "private-access-probe"
-        "prompt-capture-mitm"
-        "read-sops-secret"
-        "repo-tools"
-        "skill-tools"
-        "slack-mcp-server"
-        "slack-session"
-        "standup-recap"
-        "tailscale"
-        "telegram-login"
-        "telegram-mcp"
-        "theme-menu"
-        "totp-from-sops"
-        "totp-sops-import"
-        "upstream-status"
-        "wallpaper-cycle"
-        "wtclean"
-        "youtube-extract"
-      ];
-      linuxPackages = [
-        "antigravity-cli"
-        "arxiv-library"
-        "audio-controls"
-        "book-library"
-        "discord-themed"
-        "herdr-app"
-        "herdr-notification-focus"
-        "herdr-sleep-inhibit"
-        "hex-voice"
-        "login-theme-apply"
-        "memscope"
-        "newrelic-brief"
-        "nm-auto-secret-agent"
-        "omapager-tools"
-        "panel-settings"
-        "slack-themed"
-        "telegram-themed"
-        "tor-mcp"
-        "ttfx"
-      ];
+      localPackages = lib.filterAttrs (_: lib.isDerivation) pkgs.local;
       maintenancePackages = {
         check-configurations = pkgs.writeShellApplication {
           name = "check-configurations";
@@ -150,9 +68,7 @@ in
     in
     {
       packages =
-        lib.getAttrs (
-          sharedPackages ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux linuxPackages
-        ) pkgs.local
+        localPackages
         // maintenancePackages
         //
           lib.mapAttrs' (name: package: lib.nameValuePair "theme-${name}" package)

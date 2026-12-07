@@ -5,14 +5,20 @@ let
   inherit (pkgs.stdenv.hostPlatform) system isLinux;
   unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
   fromProgram = path: import path { inherit pkgs; };
-  scriptBody = path: lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile path);
+  secretsHelpers = fromProgram ../programs/secrets-helpers;
 in
 {
-  # NixOS and Home Manager modules also use this upstream package name.
-  inherit (pkgs.local) tailscale;
+  # NixOS and Home Manager modules also use these upstream package names.
+  inherit (pkgs.local) nh tailscale;
 
   local = {
     inherit (prev) brave;
+    # nh 4.4.2 can otherwise remove the selected generation after a rollback.
+    nh = prev.nh.override {
+      nh-unwrapped = prev.nh-unwrapped.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ../packages/nh/keep-current-generation.patch ];
+      });
+    };
     ecs = inputs.trade-tariff-tools.packages.${system}.ecs;
     inherit (unstable) cliamp mcp-nixos tailscale;
     arxiv-mcp = inputs.arxiv-mcp.packages.${system}.default;
@@ -41,7 +47,9 @@ in
     mcp-dap-server = pkgs.callPackage ../packages/mcp/mcp-dap-server.nix {
       source = inputs.mcp-dap-source;
     };
-    mcp-remote-go = pkgs.callPackage ../packages/mcp/mcp-remote-go.nix { };
+    mcp-remote-go = pkgs.callPackage ../packages/mcp/mcp-remote-go.nix {
+      source = inputs.mcp-remote-go-source;
+    };
     pi-mcp-adapter = pkgs.callPackage ../packages/mcp/pi-mcp-adapter.nix {
       source = inputs.pi-mcp-adapter-source;
     };
@@ -89,12 +97,7 @@ in
     darwin-deployment = fromProgram ../programs/darwin-deployment;
     git-branches = fromProgram ../programs/git-branches;
     github-notification-watch = fromProgram ../programs/github-notification-watch;
-    git-cleanup = pkgs.writeShellScriptBin "git-cleanup" (
-      lib.replaceStrings
-        [ "wtclean=wtclean" "prune_git=git" ]
-        [ "wtclean=${pkgs.local.wtclean}/bin/wtclean" "prune_git=${pkgs.git}/bin/git" ]
-        (scriptBody ../programs/git-cleanup/git-cleanup.sh)
-    );
+    git-cleanup = fromProgram ../programs/git-cleanup;
     hermes-config = fromProgram ../programs/hermes-config;
     import-omarchy-community = fromProgram ../programs/import-omarchy-community;
     launcher-projects = fromProgram ../programs/launcher-projects;
@@ -104,39 +107,12 @@ in
     pi-config = fromProgram ../programs/pi-config;
     pi-token-report = fromProgram ../programs/pi-token-report;
     prompt-capture-mitm = fromProgram ../programs/prompt-capture;
-    read-sops-secret = pkgs.writeShellApplication {
-      name = "read-sops-secret";
-      bashOptions = [ ];
-      runtimeInputs = [ pkgs.fzf ];
-      text = scriptBody ../programs/secrets-helpers/read-sops-secret.sh;
-    };
+    inherit (secretsHelpers) read-sops-secret totp-from-sops totp-sops-import;
     repo-tools = fromProgram ../programs/collections/repo-tools;
     skill-tools = fromProgram ../programs/collections/skill-tools;
     slack-session = fromProgram ../programs/slack-session;
     standup-recap = fromProgram ../programs/standup-recap;
     theme-menu = fromProgram ../programs/theme-menu;
-    totp-from-sops = pkgs.writeShellApplication {
-      name = "totp-from-sops";
-      bashOptions = [ ];
-      runtimeInputs = [
-        pkgs.oath-toolkit
-        pkgs.coreutils
-        pkgs.fzf
-      ];
-      text = scriptBody ../programs/secrets-helpers/totp-from-sops.sh;
-    };
-    totp-sops-import = pkgs.writeShellApplication {
-      name = "totp-sops-import";
-      bashOptions = [ ];
-      runtimeInputs = [
-        pkgs.oath-toolkit
-        pkgs.sops
-        pkgs.jq
-        pkgs.coreutils
-        pkgs.gnugrep
-      ];
-      text = scriptBody ../programs/secrets-helpers/totp-sops-import.sh;
-    };
     upstream-status = fromProgram ../programs/upstream-status;
     wallpaper-cycle = fromProgram ../programs/wallpaper-cycle;
     wtclean = fromProgram ../programs/wtclean;

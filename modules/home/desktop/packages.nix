@@ -14,6 +14,5 @@
     qbittorrent
     local.telegram-themed
     wl-clipboard
-    xclip
   ];
 }
