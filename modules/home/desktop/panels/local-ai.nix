@@ -10,12 +10,20 @@ let
   settings = import ../../../../home/config/hyprland/settings.nix;
   omarchySource = import ../themes/omarchy-source.nix;
   source = omarchy-local-ai;
-  strataRecipeJSON = builtins.toJSON (
-    import ../../../../home/config/hyprland/local-ai/strata-recipe.nix
-  );
-  strataRecipe = pkgs.writeText "strata-recipe.json" strataRecipeJSON;
+  basaltRecipe = import ../../../../home/config/hyprland/local-ai/basalt-recipe.nix;
+  basaltRecipeJSON = builtins.toJSON basaltRecipe;
+  basaltRecipeFile = pkgs.writeText "basalt-recipe.json" basaltRecipeJSON;
+  basaltVersion = "0.7.1";
+  basaltArchive = pkgs.fetchurl {
+    url = "https://github.com/jesdga95/basalt/releases/download/v${basaltVersion}/basalt-v${basaltVersion}-linux-x64.tar.gz";
+    sha256 = "fe705db232cc5c79ca892654d883a2350acd5d9d451d6326186e9e8f57dbb332";
+  };
+  basaltRuntime = pkgs.runCommand "basalt-${basaltVersion}-linux-x64" { } ''
+    mkdir -p "$out"
+    tar -xzf ${basaltArchive} -C "$out" --strip-components=1
+  '';
   catalogRevision = "${source.rev}-${
-    builtins.substring 0 12 (builtins.hashString "sha256" strataRecipeJSON)
+    builtins.substring 0 12 (builtins.hashString "sha256" basaltRecipeJSON)
   }";
   manifest = builtins.fromJSON (builtins.readFile "${source}/manifest.json");
   terminal = pkgs.writeShellApplication {
@@ -75,8 +83,8 @@ let
       runHook preInstall
       mkdir -p "$out/share/local-ai" "$out/bin"
       cp -r bin lib agents *.qml *.js *.json *.svg LICENSE "$out/share/local-ai/"
-      jq --slurpfile strata ${strataRecipe} \
-        '.hardware["rtx-5090-32gb"].recipes += $strata' \
+      jq --slurpfile basalt ${basaltRecipeFile} \
+        '.hardware["rtx-5090-32gb"].recipes += $basalt' \
         "$out/share/local-ai/recipes.json" > "$out/share/local-ai/recipes.json.tmp"
       mv "$out/share/local-ai/recipes.json.tmp" "$out/share/local-ai/recipes.json"
       cp ${../../../../home/config/hyprland/local-ai/nix.sh} "$out/share/local-ai/lib/nix.sh"
@@ -86,6 +94,8 @@ let
       # Store mtimes are normalised. Scope mutable catalogues to the pinned source,
       # so an old refresh cannot override a newly installed plugin's recipes.
       substituteInPlace "$out/share/local-ai/bin/omarchy-local-ai" \
+        --replace-fail '@basaltRecipeId@' '${basaltRecipe.id}' \
+        --replace-fail '@basaltRuntime@' '${basaltRuntime}' \
         --replace-fail 'CATALOG=$HOME/.cache/omarchy/local-ai/v4/recipes.json' \
           'CATALOG=$HOME/.cache/omarchy/local-ai/v4/${catalogRevision}/recipes.json'
       makeWrapper "$out/share/local-ai/bin/omarchy-local-ai" "$out/bin/omarchy-local-ai" \
@@ -93,7 +103,7 @@ let
         --set LOCAL_AI_NVIDIA ${if sharedGpu then "1" else "0"} \
         ${lib.optionalString sharedGpu ''
           --set LOCAL_AI_KEY_FILE ${lib.escapeShellArg "${config.xdg.configHome}/local-llm/api-key"} \
-          --set LOCAL_AI_SHARED_RECIPE qwen3.8-flash-next.strata.256k.rtx-5090-32gb \
+          --set LOCAL_AI_SHARED_RECIPE ${basaltRecipe.id} \
         ''} \
         --set LOCAL_AI_NIX 1
       runHook postInstall

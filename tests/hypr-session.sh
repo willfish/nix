@@ -118,10 +118,10 @@ export LABEL=io.omarchy.local-ai LOCAL_AI_KEY_FILE="$scratch/existing-key"
 # shellcheck source=../home/config/hyprland/local-ai/nix.sh disable=SC1091
 source "$root/home/config/hyprland/local-ai/nix.sh"
 [[ $KEY == "$LOCAL_AI_KEY_FILE" ]]
-export LOCAL_AI_SHARED_RECIPE=fixture-exl3
-[[ $(shared_gateway_bindings fixture-exl3) == '0.0.0.0:8081:12434' ]]
+export LOCAL_AI_SHARED_RECIPE=qwen3.8-flash-next.basalt.256k.rtx-5090-32gb
+[[ $(shared_gateway_bindings "$LOCAL_AI_SHARED_RECIPE") == '0.0.0.0:8081:12434' ]]
 [[ -z $(shared_gateway_bindings other-model) ]]
-[[ -z $(shared_gateway_bindings fixture-exl3--2) ]]
+[[ -z $(shared_gateway_bindings "$LOCAL_AI_SHARED_RECIPE--2") ]]
 die() {
   printf '%s\n' "$*" >&2
   exit 1
@@ -134,10 +134,10 @@ cmd_stop() {
   printf 'stop %s\n' "$1" >>"$SESSION_TEST_LOG"
   return "${SESSION_TEST_STOP_STATUS:-0}"
 }
-export SESSION_TEST_SNAPSHOT='{"deployments":[{"id":"qwen3.8-flash-next.strata.256k.rtx-5090-32gb","keys":["nvidia:0"]},{"id":"cpu-model","keys":["cpu:0"]},{"id":"other-gpu-model","keys":["amd:fixture"]}]}'
+export SESSION_TEST_SNAPSHOT='{"deployments":[{"id":"'"$LOCAL_AI_SHARED_RECIPE"'","keys":["nvidia:0"]},{"id":"cpu-model","keys":["cpu:0"]},{"id":"other-gpu-model","keys":["amd:fixture"]}]}'
 : >"$SESSION_TEST_LOG"
 (cmd_stop_all)
-printf 'stop qwen3.8-flash-next.strata.256k.rtx-5090-32gb\nstop other-gpu-model\n' >"$scratch/expected"
+printf 'stop %s\nstop other-gpu-model\n' "$LOCAL_AI_SHARED_RECIPE" >"$scratch/expected"
 diff -u "$scratch/expected" "$SESSION_TEST_LOG"
 for failure in snapshot parse stop; do
   (
@@ -161,7 +161,7 @@ export SESSION_TEST_UNIT_LOAD=loaded
 export SESSION_TEST_LABELLED=$'labelled-cpu\nuntracked-engine'
 : >"$SESSION_TEST_LOG"
 (cmd_stop_all)
-printf 'service local-llm.service\nstop qwen3.8-flash-next.strata.256k.rtx-5090-32gb\nstop other-gpu-model\ncontainer labelled-cpu\ncontainer untracked-engine\n' >"$scratch/expected"
+printf 'service local-llm.service\nstop %s\nstop other-gpu-model\ncontainer labelled-cpu\ncontainer untracked-engine\n' "$LOCAL_AI_SHARED_RECIPE" >"$scratch/expected"
 diff -u "$scratch/expected" "$SESSION_TEST_LOG"
 
 # Labels still catch managed containers absent from the catalogue state.

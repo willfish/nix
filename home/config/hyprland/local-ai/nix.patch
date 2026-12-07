@@ -1,16 +1,28 @@
 --- a/bin/omarchy-local-ai
 +++ b/bin/omarchy-local-ai
-@@ -224,7 +224,8 @@
+@@ -217,16 +217,20 @@
+     $own[0].hardware as $shipped
+     | .hardware |= (with_entries(select($shipped[.key] != null) | .key as $h
+         | .value = {match: $shipped[$h].match, recipes: ([.value.recipes[]? | select(type == "object") | . as $r
++            | select($r.id != "@basaltRecipeId@")
+             | first($shipped[$h].recipes[] | select(.id == $r.id)) // empty
+             | reduce ("name", "family", "format") as $f (.; if ($r[$f] | text) then .[$f] = $r[$f] else . end)
+             | if ($r.sizeGb | finite and . >= 0) then .sizeGb = $r.sizeGb else . end
+             | if ($r.aa | finite) then .aa = $r.aa else . end
              | if ($r.reported | type == "boolean") then .reported = $r.reported else . end
              | if (.capabilities | type == "object") and ($r.capabilities | type == "object") then
                  .capabilities |= with_entries(.key as $k | if ($r.capabilities[$k] | type == "boolean") then .value = $r.capabilities[$k] else . end)
--              else . end]
-+              else . end]
-+          + [$shipped[$h].recipes[] | select(.engine == "strata")]
+               else . end]
            | reduce .[] as $x ([]; if any(.[]; .id == $x.id) then . else . + [$x] end))})
-       | with_entries(select(.value.recipes | length > 0)))' "$tmp") || die "invalid registry catalog"
+-      | with_entries(select(.value.recipes | length > 0)))' "$tmp") || die "invalid registry catalog"
++      | with_entries(select(.value.recipes | length > 0))
++      | "rtx-5090-32gb" as $kind
++      | .[$kind].match = $shipped[$kind].match
++      | .[$kind].recipes += [$shipped[$kind].recipes[] | select(.id == "@basaltRecipeId@")])' "$tmp") || die "invalid registry catalog"
    printf '%s\n' "$r" >"$tmp"
-@@ -834,7 +834,7 @@
+   while IFS= read -r r; do
+     [[ $(policy "$r" "$tmp") == "ok" ]] || die "registry recipe refused: $(policy "$r" "$tmp")"
+@@ -837,7 +841,7 @@
  # phase_start <id> <port> <key>: re-read the recipe here, check every path, build both containers
  phase_start() (
    valid_id "$1" && [[ $2 =~ ^[0-9]+$ && $2 -ge 12434 && $2 -lt 12450 ]] || die "invalid request"
@@ -19,7 +31,7 @@
    shift 2
    r=$(jq -ce '.recipe // empty' "$(dir_of "$id")/config.json" 2>/dev/null || recipe "$id") || die "no recipe $id"
    v=$(policy "$r")
-@@ -881,7 +881,8 @@
+@@ -884,7 +888,8 @@
        for k in "$@"; do
          v=$(nvidia-smi --query-gpu=uuid --format=csv,noheader -i "${k#*:}" 2>/dev/null) && [[ $v == GPU-* ]] ||
            die "could not read the UUID of NVIDIA GPU ${k#*:}"
@@ -29,7 +41,19 @@
        done
      else
        v=$(printf '%s,' "${@#*:}")
-@@ -941,6 +942,10 @@
+@@ -922,6 +927,11 @@
+   docker network create --label "$LABEL=1" --label "$LABEL.uid=$(id -u)" "$(network "$id")" >/dev/null
+   private_net "$id" || die "Docker did not make the engine's network private"
+   a+=(${devices[@]+"${devices[@]}"})
++  if [[ ${id%--*} == "@basaltRecipeId@" ]]; then
++    # Only this packaged recipe gets the pinned runtime bind.
++    a+=(--mount "type=bind,source=@basaltRuntime@,target=/app,readonly"
++      --workdir /app)
++  fi
+   if [[ $(jq -r '.prepare // empty' <<<"$r") ]]; then
+     a+=(--volume "$(prepared_path "$r"):$(jq -r .prepare.at <<<"$r"):ro")
+   fi
+@@ -944,6 +954,10 @@
    fi
    [[ $backend == cpu ]] || settle "$(engine "$id")" "$@"
 
@@ -40,7 +64,7 @@
    [[ ! -e $(dir_of "$id")/cancel ]] || die "start cancelled"
    # The key goes only to the gateway's bridge address (gw_addr). The port published on 127.0.0.1 carries no key: the
    # panel's keyless /health poll uses it, the check below that it refuses a request without the key, and it is the
-@@ -950,6 +955,7 @@
+@@ -953,6 +967,7 @@
      --network "$(network "$id")" --network "$(private "$id")" --user "$(id -u):$(id -g)" --publish "127.0.0.1:$port:12434" \
      --label "$LABEL=1" --label "$LABEL.uid=$(id -u)" \
      --env "UPSTREAM=http://engine:$(jq -r .launch.port <<<"$r")" --env "MODEL=$(jq -r '.servedName // ""' <<<"$r")" \
@@ -48,7 +72,7 @@
      --env GATEWAY_KEY_FILE=/run/gateway.key --volume "$KEY:/run/gateway.key:ro" \
      --env GATEWAY_USAGE_LOG=/var/lib/local-ai/usage.jsonl --volume "$STATE/usage/$id:/var/lib/local-ai" \
      "$(jq -r .gateway.image "$RECIPES")" >/dev/null; then
-@@ -1852,7 +1858,7 @@
+@@ -1895,7 +1910,7 @@
    done | jq -sc .
  }
 
@@ -57,7 +81,7 @@
    local deps=() d id port at st pid sat boot obj why rc code gw ts="" sa="" sf="" sfs="" v="" a rstate="" rmsg=""
    mkdir -p "$STATE/deploy"
    adopt
-@@ -1962,6 +1968,7 @@
+@@ -2005,6 +2020,7 @@
  # Access is loaded here: the tests load every definition above this line and stub readiness.
  # shellcheck source=../lib/access.sh
  . "$PANEL/lib/access.sh"
@@ -65,7 +89,7 @@
  mkdir -p "$STATE"
  if [[ $RECIPES == "$CATALOG" ]] && ! jq -e '.hardware | type == "object"' "$CATALOG" >/dev/null 2>&1; then
    catalog_fallback "it does not load"
-@@ -1969,7 +1976,7 @@
+@@ -2012,7 +2028,7 @@
  # the verbs that use Docker run under the docker group, whatever groups this login began with
  case ${1:-} in snapshot | run | stop | remove | readiness | download | open | share | forget) docker_group_reexec "$TARGET" "$@" ;; esac
  case ${1:-} in
