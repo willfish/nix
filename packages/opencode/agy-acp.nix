@@ -21,11 +21,18 @@ runCommand "opencode-agy-acp-${version}" { } ''
   tar -xzf ${plugin} -C "$out" --strip-components=1
   tar -xzf ${aiSdk} -C "$out/node_modules/@ai-sdk/provider" --strip-components=1
 
+  # agy rejects the legacy tool name in systemPrompt.append with a misleading 429
+  # (google-antigravity/antigravity-cli#1684). Replay affected history as prompt
+  # content instead, and start fresh ACP sessions rather than loading old appends.
   substituteInPlace "$out/src/index.ts" \
     --replace-fail 'installHooksPlugin(config.geminiHome)' \
       'installHooksPlugin(config.geminiHome, { nodeBinary: "${lib.getExe nodejs}" })' \
     --replace-fail 'installMcpConfig(config.geminiHome, { eagerTools:' \
-      'installMcpConfig(config.geminiHome, { nodeBinary: "${lib.getExe nodejs}", eagerTools:'
+      'installMcpConfig(config.geminiHome, { nodeBinary: "${lib.getExe nodejs}", eagerTools:' \
+    --replace-fail 'if (replayHistory) replayHistoryInSystemPrompt = true;' \
+      'if (replayHistory?.includes("tools.opencode.session_move")) return systemPromptMeta;
+              if (replayHistory) replayHistoryInSystemPrompt = true;' \
+    --replace-fail '"opencode-sync-state.json"' '"opencode-sync-state-v2.json"'
 
   # Keep OpenCode provider and MCP credentials out of the agy subprocess.
   substituteInPlace "$out/src/acp/connection.ts" \
