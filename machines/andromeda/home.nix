@@ -21,7 +21,7 @@
     };
   };
   services.pilot-reviews = {
-    concurrency = 5;
+    concurrency = 2;
     environmentSettingsFile = "${config.home.homeDirectory}/.config/pilot-reviews/automatic-environments.json";
   };
   home.packages = [
