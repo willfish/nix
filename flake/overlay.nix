@@ -145,6 +145,7 @@ in
   // lib.optionalAttrs isLinux {
     arxiv-library = inputs.arxiv-mcp.packages.${system}.maintenance;
     antigravity-cli = pkgs.callPackage ../packages/antigravity-cli { };
+    opencode-agy-acp = pkgs.callPackage ../packages/opencode/agy-acp.nix { };
     ttfx = pkgs.callPackage ../packages/ttfx { source = inputs.ttfx-source; };
     tor-mcp = inputs.tor-mcp.packages.${system}.default;
     # Hex's parser needs Rust >=1.97. Keep runtime libraries on the host pin.

@@ -8,11 +8,11 @@
 }:
 stdenvNoCC.mkDerivation {
   pname = "antigravity-cli";
-  version = "1.5.7";
+  version = "1.5.25";
   # Google's installer resolves this release through its platform manifest.
   src = fetchurl {
-    url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.7-6190022064472064/linux-x64/cli_linux_x64.tar.gz";
-    hash = "sha512-YLyigEFO0Rcj9Ys7ZxlirjlMwtDCXj9Y4y4caEfJeMvHfsb0Dn85kgAcOZ2Arri2TJ7Ikqvd1ZGxJBPF7m2fzg==";
+    url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.25-4542227695927296/linux-x64/cli_linux_x64.tar.gz";
+    hash = "sha512-sUrra+hrpBEe0yfhjGt7YkuxfTTb+dcrnjq7d698rxEIpF/m9IB2Tx6VretoS8QRJkK8DOTVp2N6bu907fheCg==";
   };
   sourceRoot = ".";
   nativeBuildInputs = [

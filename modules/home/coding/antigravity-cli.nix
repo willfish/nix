@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -20,6 +21,13 @@ let
 in
 {
   home.packages = [ pkgs.local.antigravity-cli ];
+
+  coding.opencode.extraPlugins = [
+    {
+      package = "${pkgs.local.opencode-agy-acp}";
+      options.agyBinary = lib.getExe pkgs.local.antigravity-cli;
+    }
+  ];
 
   home.file = {
     ".gemini/config/mcp_config.json".text = builtins.toJSON { inherit mcpServers; };

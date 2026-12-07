@@ -142,6 +142,11 @@ in
       default = { };
       description = "Additional model providers for OpenCode.";
     };
+    extraPlugins = lib.mkOption {
+      type = lib.types.listOf lib.types.attrs;
+      default = [ ];
+      description = "Additional OpenCode plugin entries.";
+    };
   };
 
   config = {
@@ -188,7 +193,8 @@ in
             package = "${harness}";
             options.busEnabled = busEnabled;
           }
-        ];
+        ]
+        ++ config.coding.opencode.extraPlugins;
         agents = builtins.listToAttrs (
           map (name: {
             inherit name;
