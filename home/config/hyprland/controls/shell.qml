@@ -364,23 +364,24 @@ ShellRoot {
     }
   }
 
+  function placePanel(name, output, x, y) {
+    var panel = host.panels[name]
+    if (!panel) return null
+    barApi.externalScreen = Quickshell.screens.find(s => s.name === output)
+      ?? Quickshell.screens[0]
+    barApi.externalAnchor = Qt.point(x, y)
+    return panel
+  }
+
   IpcHandler {
     target: "controls"
-    function place(name: string, output: string, x: real, y: real) {
-      var panel = host.panels[name]
-      if (!panel) return null
-      barApi.externalScreen = Quickshell.screens.find(s => s.name === output)
-        ?? Quickshell.screens[0]
-      barApi.externalAnchor = Qt.point(x, y)
-      return panel
-    }
     // Not named show: quickshell ipc treats show as its own subcommand.
     function reveal(name: string, output: string, x: real, y: real): void {
-      var panel = place(name, output, x, y)
+      var panel = host.placePanel(name, output, x, y)
       if (panel && !panel.opened) panel.open()
     }
     function toggle(name: string, output: string, x: real, y: real): void {
-      var panel = place(name, output, x, y)
+      var panel = host.placePanel(name, output, x, y)
       if (!panel) return
       if (panel.opened) panel.close()
       else panel.open()

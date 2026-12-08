@@ -427,6 +427,7 @@ let
       --replace-fail 'return omarchyPath + "/shell/plugins/image-picker/" + name' \
         'return Qt.resolvedUrl(name).toString().replace(/^file:\/\//, "")'
     patchShebangs "$out/shell/plugins/imagepicker/list.sh"
+    patch --batch -d "$out" -p1 < ${../../../../home/config/hyprland/controls/monitor-aspect.patch}
   '';
   runtimeInputs = [
     pkgs.brightnessctl

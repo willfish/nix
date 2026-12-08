@@ -1,0 +1,50 @@
+diff -ru a/shell/plugins/panels/monitor/Model.js b/shell/plugins/panels/monitor/Model.js
+--- a/shell/plugins/panels/monitor/Model.js	2026-12-08 11:12:17.586949101 +0000
++++ b/shell/plugins/panels/monitor/Model.js	2026-12-08 11:12:17.604203093 +0000
+@@ -87,7 +87,7 @@
+ var RESOLUTION_LIMIT = 5
+ var RESOLUTION_MIN_HEIGHT = 1080
+
+-function resolutionOptions(availableModes, width, height) {
++function resolutionOptions(availableModes, width, height, physicalWidth, physicalHeight) {
+   if (!Array.isArray(availableModes)) return []
+
+   var sizes = {}
+@@ -103,10 +103,24 @@
+   if (all.length === 0) return []
+   all.sort(function(a, b) { return b.w * b.h - a.w * a.h || b.w - a.w })
+
++  // Prefer the largest mode matching the panel's physical aspect ratio.
++  // Ultrawide monitors often advertise a 16:9 4K console mode in EDID that has
++  // more pixels than their native 21:9 panel (e.g. 3840x2160 on a 3440x1440
++  // display), which would otherwise hide native modes and trap the picker in
++  // stretched 16:9 resolutions.
+   var native = all[0]
++  var physW = Number(physicalWidth) || 0
++  var physH = Number(physicalHeight) || 0
++  if (physW > 0 && physH > 0) {
++    var physAspect = physW / physH
++    var matching = all.filter(function(size) {
++      return Math.abs(size.w / size.h - physAspect) < 0.06
++    })
++    if (matching.length > 0) native = matching[0]
++  }
+   var aspect = native.w / native.h
+   var options = all.filter(function(size) {
+-    return size.h >= RESOLUTION_MIN_HEIGHT && Math.abs(size.w / size.h - aspect) < 0.01
++    return size.h >= RESOLUTION_MIN_HEIGHT && Math.abs(size.w / size.h - aspect) < 0.03
+   }).slice(0, RESOLUTION_LIMIT).map(function(size) { return size.w + "x" + size.h })
+
+   var current = Number(width) + "x" + Number(height)
+diff -ru a/shell/plugins/panels/monitor/Panel.qml b/shell/plugins/panels/monitor/Panel.qml
+--- a/shell/plugins/panels/monitor/Panel.qml	2026-12-08 11:12:17.587014174 +0000
++++ b/shell/plugins/panels/monitor/Panel.qml	2026-12-08 11:12:17.604480214 +0000
+@@ -74,7 +74,7 @@
+       // Matched here, on the plain arrays: once they're handed through a QML
+       // property they're no longer ones Array.isArray accepts.
+       var scales = Model.availableScales(scalePresets, display.width, display.height)
+-      var resolutions = Model.resolutionOptions(display.availableModes, display.width, display.height)
++      var resolutions = Model.resolutionOptions(display.availableModes, display.width, display.height, display.physicalWidth, display.physicalHeight)
+       list.push({
+         name: display.name,
+         title: Model.displayTitle(display, Commons.I18n.t("monitor.builtInDisplay")),
