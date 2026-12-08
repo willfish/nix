@@ -163,6 +163,11 @@ report_package opencode-agy-acp \
   "$(npm_latest 'agy-acp-opencode-provider')" \
   npm:agy-acp-opencode-provider
 
+report_package pi-agy-acp \
+  "$(nix_first_match "$flake_dir/packages/pi/agy-acp.nix" '^[[:space:]]*version = "([^"]+)";.*')" \
+  "$(npm_latest 'pi-agy-acp')" \
+  npm:pi-agy-acp
+
 report_package agy-acp-ai-sdk-provider \
   "$(nix_first_match "$flake_dir/packages/opencode/agy-acp.nix" '.*@ai-sdk/provider/-/provider-([0-9.]+)\.tgz.*')" \
   "$(npm_latest '@ai-sdk%2fprovider')" \

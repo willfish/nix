@@ -36,5 +36,6 @@ in
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/AGENTS.md";
     ".gemini/config/skills".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/skills";
+    ".pi/agent/extensions/pi-agy-acp".source = pkgs.local.pi-agy-acp;
   };
 }
