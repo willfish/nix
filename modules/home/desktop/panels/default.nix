@@ -6,6 +6,9 @@
   panelCalendarWeather,
   panelEmojis,
   panelArxiv,
+  panelExtras,
+  panelCommunity,
+  hyprNotifications,
   ...
 }:
 let
@@ -20,14 +23,11 @@ let
       cp -r ${source}/shell/Ui ${source}/shell/Commons "$out/shell/"
     ''
     + panelControls.install
-    + ''
-      # The agents panel shares Elsewhen's row-reordering helpers, not its UI.
-      mkdir -p "$out/shell/plugins/panels/elsewhen"
-      cp ${source}/shell/plugins/panels/elsewhen/Model.js "$out/shell/plugins/panels/elsewhen/"
-    ''
+    + panelExtras.install
     + panelCalendarWeather.install
     + panelArxiv.install
     + panelEmojis.install
+    + panelCommunity.install
     + ''
       cp -r ${source}/shell/plugins/agents "$out/shell/plugins/"
       chmod -R u+w "$out/shell/plugins/agents"
@@ -74,41 +74,13 @@ let
       exec ${pythonWithGio}/bin/python3 ${source}/bin/omarchy-file-select "$@"
     '';
   };
-  notify = pkgs.writeShellApplication {
-    name = "omarchy-notification-send";
-    runtimeInputs = [ pkgs.libnotify ];
-    text = ''
-      urgency=low
-      while [[ $# -gt 0 ]]; do
-        case "$1" in
-          -u | --urgency)
-            urgency=$2
-            shift 2
-            ;;
-          -g | --glyph)
-            shift 2
-            ;;
-          *) break ;;
-        esac
-      done
-      headline=
-      description=
-      [[ $# -ge 1 ]] || exit 2
-      headline=$1
-      shift
-      if [[ $# -gt 0 && $1 != -* ]]; then
-        description=$1
-      fi
-      exec notify-send -a Tailscale -u "$urgency" -- "$headline" "$description"
-    '';
-  };
   tailscaleSend = pkgs.writeShellApplication {
     name = "omarchy-tailscale-send";
     runtimeInputs = [
       pkgs.local.tailscale
       pkgs.coreutils
       fileSelect
-      notify
+      hyprNotifications.notificationSend
     ];
     text = lib.removePrefix "#!/bin/bash\n" (builtins.readFile "${source}/bin/omarchy-tailscale-send");
   };
@@ -205,7 +177,9 @@ let
       pkgs.findutils
       quickshell
     ])
-    ++ panelControls.audioPackages;
+    ++ panelControls.audioPackages
+    ++ panelExtras.runtimeInputs
+    ++ panelCommunity.runtimeInputs;
   shell = pkgs.writeShellApplication {
     name = "hypr-controls-shell";
     runtimeInputs = runtime;
@@ -215,6 +189,8 @@ let
       export HYPR_CONTROLS_THEME=${lib.escapeShellArg "${config.xdg.stateHome}/theme-menu/active"}
     ''
     + panelCalendarWeather.environment
+    + panelExtras.environment
+    + panelCommunity.environment
     + ''
       export HYPR_AGENTS_SETTINGS=${
         lib.escapeShellArg (
@@ -301,7 +277,7 @@ let
         done
       fi
       ready || fail "omarchy-shell is not running"
-      if ! output=$(quickshell ipc --path "''$config" call "''$@"); then
+      if ! output=$(QT_QPA_PLATFORMTHEME="" QT_NO_XDG_DESKTOP_PORTAL=1 quickshell ipc --path "''$config" call -- "''$@"); then
         fail "omarchy-shell is not running"
       fi
       case ''$output in
@@ -356,6 +332,8 @@ in
     ./calendar-weather.nix
     ./emojis.nix
     ./arxiv.nix
+    ./extras.nix
+    ./community.nix
   ];
 
   config = {
@@ -402,6 +380,8 @@ in
         ExecStart = "${shell}/bin/hypr-controls-shell";
         Restart = "on-failure";
         RestartSec = 2;
+        MemoryLow = "128M";
+        ManagedOOMPreference = "avoid";
       };
       Install.WantedBy = [ "hyprland-session.target" ];
     };

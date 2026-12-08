@@ -118,15 +118,6 @@ diff --git i/shell/plugins/panels/network/Panel.qml w/shell/plugins/panels/netwo
 index 87f160c1..59e60b7e 100644
 --- i/shell/plugins/panels/network/Panel.qml
 +++ w/shell/plugins/panels/network/Panel.qml
-@@ -126,7 +126,7 @@ Panel {
-   property int headerIndex: 0
-   readonly property bool canDisconnect: !!connectedWifiNetwork
-   readonly property bool headerHasDisconnect: false
--  readonly property bool canShareWifi: info.type === "wifi" && canShareNetwork(connectedWifiNetwork)
-+  readonly property bool canShareWifi: false // Optional plugin not hosted.
-   // The hero switch is the Wi-Fi radio, so it only exists when there is a
-   // radio to switch. On a wired box it would otherwise sit there reading
-   // "off" beside a perfectly live Ethernet connection.
 @@ -162,7 +162,7 @@ Panel {
    // China offers Alibaba's resolver in place of Cloudflare's and Google's
    // (docs/regions.md); the region comes with the DNS reading.

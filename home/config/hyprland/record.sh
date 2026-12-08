@@ -280,8 +280,15 @@ stop_recording() {
     rm -f "$trimmed"
   fi
   wl-copy -- "$path"
-  notify-send -t 8000 "$title saved" "Path copied. Opening the file."
-  nohup nautilus --select "$path" >/dev/null 2>&1 &
+  if command -v omarchy-notification-send >/dev/null 2>&1; then
+    omarchy-notification-send --app-name "Screen Recording" -g "󰑋" \
+      --action "Open" nautilus --select "$path" \
+      --action "Play" mpv "$path" \
+      "$title saved" "Path copied to clipboard."
+  else
+    notify-send -t 8000 "$title saved" "Path copied. Opening the file."
+    nohup nautilus --select "$path" >/dev/null 2>&1 &
+  fi
 }
 
 start_capture() {
@@ -292,6 +299,10 @@ start_capture() {
 
 focused_monitor() {
   hyprctl monitors -j | jq -er 'first(.[] | select(.focused)) | "\(.x) \(.y) \(.width) \(.height)"'
+}
+
+mic_muted() {
+  wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null | grep -q MUTED
 }
 
 # Camera and microphone only. The preview window is the whole frame, so the
@@ -358,7 +369,11 @@ start_message() {
   printf '%s\n' "$pid" >"$pid_file"
   printf '%s\n' "$path" >"$path_file"
   refresh_bar
-  notify-send -t 2500 "Video message" "Press it again to stop and open the file."
+  if mic_muted; then
+    notify-send -u critical -t 4000 "Video message (mic muted!)" "Unmute your microphone or press Ctrl+Super+V to stop."
+  else
+    notify-send -t 2500 "Video message" "Press it again to stop."
+  fi
 }
 
 start_recording() {
@@ -411,7 +426,11 @@ start_recording() {
   printf '%s\n' "$pid" >"$pid_file"
   printf '%s\n' "$path" >"$path_file"
   refresh_bar
-  notify-send -t 2500 "Recording" "Press it again to stop and open the file."
+  if [[ $mode == face ]] && mic_muted; then
+    notify-send -u critical -t 4000 "Recording (mic muted!)" "Unmute your microphone or press Super+V to stop."
+  else
+    notify-send -t 2500 "Recording" "Press it again to stop."
+  fi
 }
 
 release_lock() {

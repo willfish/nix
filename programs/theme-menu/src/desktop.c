@@ -404,16 +404,28 @@ bool publish_session(Themes *t) {
   bool ok = c->ok;
   command_free(c);
   if (!ok) {
-    const char *omapager[] = {"systemctl", "--user",           "is-active",
-                              "--quiet",   "omapager.service", NULL};
-    c = run(omapager, 5000);
+    const char *notifications[] = {
+        "systemctl", "--user", "is-active", "--quiet",
+        "hypr-notifications.service", NULL};
+    c = run(notifications, 5000);
     if (c->failure || c->timed_out) {
       checked(t, c);
       command_free(c);
       return false;
     }
-    if (c->status)
-      warn(t, "Notifications will use the selected theme on next startup.");
+    if (c->status) {
+      command_free(c);
+      const char *omapager[] = {"systemctl", "--user",           "is-active",
+                                "--quiet",   "omapager.service", NULL};
+      c = run(omapager, 5000);
+      if (c->failure || c->timed_out) {
+        checked(t, c);
+        command_free(c);
+        return false;
+      }
+      if (c->status)
+        warn(t, "Notifications will use the selected theme on next startup.");
+    }
     command_free(c);
   }
   return true;

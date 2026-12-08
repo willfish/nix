@@ -207,6 +207,46 @@ let
       fi
     '';
   };
+  qconsole = pkgs.writeShellApplication {
+    name = "hypr-qconsole";
+    runtimeInputs = [
+      pkgs.ghostty
+      pkgs.hyprland
+      pkgs.jq
+    ];
+    text = ''
+      monitors=$(hyprctl monitors -j)
+      clients=$(hyprctl clients -j)
+      read -r width height < <(jq -r '
+        (map(select(.focused))[0] // .[0])
+        | (((if (.transform % 2) == 0 then .width else .height end) / .scale) | floor) as $w
+        | (((if (.transform % 2) == 0 then .height else .width end) / .scale) | floor) as $h
+        | "\($w) \($h)"
+      ' <<<"$monitors")
+      count=$(jq '[.[] | select(.workspace.name == "special:qconsole" and (.floating | not))] | length' <<<"$clients")
+      visible=$(jq -r '(map(select(.focused))[0] // .[0]).specialWorkspace.name // ""' <<<"$monitors")
+      h=$((height / 2))
+      bottom=$((height - h))
+      if (( count <= 1 )); then
+        w=$((h * 2))
+        max_w=$((width - 80))
+        if (( w > max_w )); then
+          w=$max_w
+        fi
+        side=$(((width - w) / 2))
+        if (( side < 20 )); then
+          side=20
+        fi
+      else
+        side=20
+      fi
+      hyprctl keyword workspace "special:qconsole, gapsin:0, gapsout:0 $side $bottom $side, bordersize:0" >/dev/null
+      hyprctl dispatch togglespecialworkspace qconsole >/dev/null
+      if [[ $visible != "special:qconsole" && $count -eq 0 ]]; then
+        hyprctl dispatch exec '[workspace special:qconsole] ghostty --class=com.william.qconsole' >/dev/null
+      fi
+    '';
+  };
   workspaceBinds = lib.concatMap (n: [
     "${settings.bindings.workspaceMod}, ${toString n}, Switch to workspace ${toString n}, workspace, ${toString n}"
     "${settings.bindings.workspaceMoveMod}, ${toString n}, Move window to workspace ${toString n}, movetoworkspace, ${toString n}"
@@ -232,6 +272,7 @@ in
 
     home.packages = [
       openApp
+      qconsole
       themeSeed
       pkgs.brightnessctl
     ]
@@ -269,11 +310,14 @@ in
           float_gaps = settings.appearance.floatGaps;
           layout = settings.window.layout;
           resize_on_border = settings.window.resizeOnBorder;
+          extend_border_grab_area = 8;
+          hover_icon_on_border = true;
         }
         // colourFields;
         decoration = {
           active_opacity = settings.appearance.activeOpacity;
           inactive_opacity = settings.appearance.inactiveOpacity;
+          dim_special = 0.6;
           shadow = {
             enabled = settings.appearance.shadow;
             range = settings.appearance.shadowRange;
@@ -286,13 +330,43 @@ in
             passes = 1;
           };
         };
-        # Omarchy turns workspace slides off. The compiled-in fallback is an
-        # 800ms default-bezier slide, which jolts in the middle of a switch.
+        # Omarchy 4.6 crisp animations: 20% snappier easeOutQuint curves, instant
+        # workspace switches, and slide-down special workspace for Quake console.
         animations = {
           enabled = true;
-          animation = [ "workspaces, 0" ];
+          bezier = [
+            "easeOutQuint,0.23,1,0.32,1"
+            "easeInOutCubic,0.65,0.05,0.36,1"
+            "linear,0,0,1,1"
+            "almostLinear,0.5,0.5,0.75,1.0"
+            "quick,0.15,0,0.1,1"
+          ];
+          animation = [
+            "global, 1, 8, default"
+            "border, 1, 4.3, easeOutQuint"
+            "windows, 1, 3.8, easeOutQuint"
+            "windowsIn, 1, 3.3, easeOutQuint, popin 87%"
+            "windowsOut, 1, 1.2, linear, popin 87%"
+            "fadeIn, 1, 1.4, almostLinear"
+            "fadeOut, 1, 1.2, almostLinear"
+            "fade, 1, 2.4, quick"
+            "layers, 1, 3.0, easeOutQuint"
+            "layersIn, 1, 3.2, easeOutQuint, fade"
+            "layersOut, 1, 1.2, linear, fade"
+            "fadeLayersIn, 1, 1.4, almostLinear"
+            "fadeLayersOut, 1, 1.1, almostLinear"
+            "workspaces, 0"
+            "monitorAdded, 0"
+            "specialWorkspaceIn, 1, 3, easeOutQuint, slide top"
+            "specialWorkspaceOut, 1, 2, easeOutQuint, slide bottom"
+          ];
         };
-        dwindle.preserve_split = settings.window.preserveSplit;
+        dwindle = {
+          preserve_split = settings.window.preserveSplit;
+          force_split = 2;
+        };
+        binds.hide_special_on_workspace_change = true;
+        render.cm_auto_hdr = 0;
         env = [
           "XCURSOR_THEME,${settings.cursor.theme}"
           "XCURSOR_SIZE,${toString settings.cursor.size}"
@@ -305,17 +379,32 @@ in
         cursor = {
           hide_on_key_press = settings.cursor.hideOnKeyPress;
           warp_on_change_workspace = settings.cursor.warpOnChangeWorkspace;
+          sync_gsettings_theme = false;
         };
         input = {
           kb_layout = settings.window.keyboardLayout;
           follow_mouse = if settings.window.focusFollowsCursor then 1 else 0;
-          touchpad.natural_scroll = settings.window.naturalScroll;
+          touchpad = {
+            natural_scroll = settings.window.naturalScroll;
+            clickfinger_behavior = true;
+            scroll_factor = 0.4;
+          };
         };
+        gesture = [
+          "3, horizontal, workspace"
+          "3, up, special, qconsole"
+          "3, down, dispatcher, exec, hypr-launcher"
+          "4, left, dispatcher, movetoworkspace, r-1"
+          "4, right, dispatcher, movetoworkspace, r+1"
+          "4, down, fullscreen"
+        ];
         misc = {
           disable_hyprland_logo = true;
           force_default_wallpaper = 0;
           mouse_move_enables_dpms = true;
           key_press_enables_dpms = true;
+          focus_on_activate = true;
+          on_focus_under_fullscreen = 1;
           font_family = "$theme_mono_font";
         };
         group = {
@@ -334,31 +423,29 @@ in
           ]
           ++ workspaceBinds
           ++ dictationBinds;
-        inherit (settings.bindings) bindr bindm;
-        bindle = map (
-          if allAudioDevices then
-            lib.replaceStrings
-              [
-                "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-                "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-                "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-                "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-              ]
-              [
-                "hypr-audio-controls output volume 5%+"
-                "hypr-audio-controls output volume 5%-"
-                "hypr-audio-controls output mute toggle"
-                "hypr-audio-controls input mute toggle"
-              ]
-          else
-            lib.id
-        ) settings.bindings.bindle;
+        inherit (settings.bindings) bindr bindm bindle;
         windowrule =
           map (rule: {
             inherit (rule) name float;
             "match:class" = rule.class;
           }) settings.floating.rules
           ++ [
+            {
+              name = "ghostty-opacity-scroll";
+              "match:class" = "^(com\\.mitchellh\\.ghostty|com\\.william\\.qconsole)$";
+              opacity = "0.94 0.88";
+              scroll_touchpad = 0.2;
+            }
+            {
+              name = "nautilus-opacity";
+              "match:class" = "^org\\.gnome\\.Nautilus$";
+              opacity = "0.95 0.90";
+            }
+            {
+              name = "qconsole-workspace";
+              "match:class" = "^com\\.william\\.qconsole$";
+              workspace = "special:qconsole";
+            }
             {
               name = "presentation";
               "match:class" = "^com\\.william\\.presentation$";

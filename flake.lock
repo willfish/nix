@@ -885,22 +885,6 @@
         "type": "github"
       }
     },
-    "omapager-source": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1790541363,
-        "narHash": "sha256-hAsYN9zxTYumvEHMQ6Y9vD1vd7cTs4TCDOp4TjOrJDI=",
-        "owner": "njpatel",
-        "repo": "omapager",
-        "rev": "c389e73516828d18f26e8efec2127c0c3dc3cb97",
-        "type": "github"
-      },
-      "original": {
-        "owner": "njpatel",
-        "repo": "omapager",
-        "type": "github"
-      }
-    },
     "omarchy": {
       "flake": false,
       "locked": {
@@ -965,6 +949,22 @@
         "type": "github"
       }
     },
+    "omarchy-github-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1789578407,
+        "narHash": "sha256-5dsI9ffH2BP7JRMLYh5ukWKN5+TVmUw77kMYUItLpdc=",
+        "owner": "robzolkos",
+        "repo": "omarchy-github",
+        "rev": "6f361a45ee928119fbb73d26ca2173b9266a9e73",
+        "type": "github"
+      },
+      "original": {
+        "owner": "robzolkos",
+        "repo": "omarchy-github",
+        "type": "github"
+      }
+    },
     "omarchy-greeter": {
       "flake": false,
       "locked": {
@@ -982,6 +982,22 @@
         "type": "github"
       }
     },
+    "omarchy-herdr-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1794827983,
+        "narHash": "sha256-1nnBq6xJO+UolKYA/kDL4q4K0BUI1KxV/zhdTN+tJFo=",
+        "owner": "jankeesvw",
+        "repo": "omarchy-herdr",
+        "rev": "5a935a00497c0c713895cac7a4bc4846545d81a7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jankeesvw",
+        "repo": "omarchy-herdr",
+        "type": "github"
+      }
+    },
     "omarchy-local-ai": {
       "flake": false,
       "locked": {
@@ -995,6 +1011,22 @@
       "original": {
         "owner": "sybil-solutions",
         "repo": "omarchy-local-ai",
+        "type": "github"
+      }
+    },
+    "omarchy-notification-center-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796399907,
+        "narHash": "sha256-7ZxD5zP8AFu1rMqxAKjmnMPkO2Mz495yDi0SSZMkSVE=",
+        "owner": "jankeesvw",
+        "repo": "omarchy-notification-center",
+        "rev": "01c3078d20ac04abba14aa8b9fdf36532b182c05",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jankeesvw",
+        "repo": "omarchy-notification-center",
         "type": "github"
       }
     },
@@ -1027,6 +1059,38 @@
       "original": {
         "owner": "eduardodallecort",
         "repo": "omarchy-weather-radar",
+        "type": "github"
+      }
+    },
+    "omarchy-webcam-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1792008255,
+        "narHash": "sha256-P4GRkNPBmBGbeoV6VlEXsurbu4uVQp9nkAYL4Ct93Yc=",
+        "owner": "kristoferlund",
+        "repo": "omarchy-webcam",
+        "rev": "84068f854aa063ca534a961c18d88382231ca7a9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "kristoferlund",
+        "repo": "omarchy-webcam",
+        "type": "github"
+      }
+    },
+    "omastats-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796124041,
+        "narHash": "sha256-AS7TWvOIDM3Oe5+C+NX8x+Booxtz7b/yuUFc8alFmHo=",
+        "owner": "crmne",
+        "repo": "omastats",
+        "rev": "dbbb24a1fc587acfef626267e6b85ac4d2792e75",
+        "type": "github"
+      },
+      "original": {
+        "owner": "crmne",
+        "repo": "omastats",
         "type": "github"
       }
     },
@@ -1278,15 +1342,19 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_6",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "omapager-source": "omapager-source",
         "omarchy": "omarchy",
         "omarchy-backgrounds": "omarchy-backgrounds",
         "omarchy-calendar-source": "omarchy-calendar-source",
         "omarchy-emojis-source": "omarchy-emojis-source",
+        "omarchy-github-source": "omarchy-github-source",
         "omarchy-greeter": "omarchy-greeter",
+        "omarchy-herdr-source": "omarchy-herdr-source",
         "omarchy-local-ai": "omarchy-local-ai",
+        "omarchy-notification-center-source": "omarchy-notification-center-source",
         "omarchy-spotify-source": "omarchy-spotify-source",
         "omarchy-weather-source": "omarchy-weather-source",
+        "omarchy-webcam-source": "omarchy-webcam-source",
+        "omastats-source": "omastats-source",
         "opencode-source": "opencode-source",
         "outlook-mcp": "outlook-mcp",
         "pi-mcp-adapter-source": "pi-mcp-adapter-source",

@@ -4,6 +4,7 @@
   pkgs,
   hyprTheme,
   hyprLockScreen,
+  hyprNotifications,
   ...
 }:
 let
@@ -114,7 +115,9 @@ let
       pkgs.nautilus
       pkgs.procps
       pkgs.slurp
+      pkgs.wireplumber
       pkgs.wl-clipboard
+      hyprNotifications.notificationSend
     ];
     text = builtins.readFile ../../../home/config/hyprland/record.sh;
   };

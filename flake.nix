@@ -113,10 +113,6 @@
       url = "github:naotama2002/mcp-remote-go/983541e6584e8b055d97b1cb3806bdfebf51b518";
       flake = false;
     };
-    omapager-source = {
-      url = "github:njpatel/omapager";
-      flake = false;
-    };
     omarchy = {
       url = "github:basecamp/omarchy";
       flake = false;
@@ -133,13 +129,25 @@
       url = "github:Wessel-Boers/omarchy-better-emojis";
       flake = false;
     };
+    omarchy-github-source = {
+      url = "github:robzolkos/omarchy-github";
+      flake = false;
+    };
     # SDDM and Plymouth assets from before Omarchy switched to greetd.
     omarchy-greeter = {
       url = "github:basecamp/omarchy/f989b43e91ab16ce3675bd1ec5535e093e907ce0";
       flake = false;
     };
+    omarchy-herdr-source = {
+      url = "github:jankeesvw/omarchy-herdr";
+      flake = false;
+    };
     omarchy-local-ai = {
       url = "github:sybil-solutions/omarchy-local-ai";
+      flake = false;
+    };
+    omarchy-notification-center-source = {
+      url = "github:jankeesvw/omarchy-notification-center";
       flake = false;
     };
     omarchy-spotify-source = {
@@ -148,6 +156,14 @@
     };
     omarchy-weather-source = {
       url = "github:eduardodallecort/omarchy-weather-radar";
+      flake = false;
+    };
+    omarchy-webcam-source = {
+      url = "github:kristoferlund/omarchy-webcam";
+      flake = false;
+    };
+    omastats-source = {
+      url = "github:crmne/omastats";
       flake = false;
     };
     opencode-source = {

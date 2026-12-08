@@ -319,6 +319,18 @@ in
             "meetings"
             "daily"
           ] "${profileBin}/daily-workflow agenda")
+          (action "󰂞" "New reminder" [
+            "reminder"
+            "timer"
+            "alarm"
+            "notify"
+          ] "${profileBin}/hypr-controls reminders")
+          (action "󰊤" "GitHub dashboard" [
+            "github"
+            "pr"
+            "issues"
+            "reviews"
+          ] "${profileBin}/hypr-controls github")
         ]
         ++ lib.optional config.features.work (
           action "󰄧" "New Relic brief" [
@@ -349,10 +361,70 @@ in
             "nix"
           ] "${profileBin}/daily-workflow cleanup")
           (action "󰸌" "Appearance" [ "theme" "colours" "wallpaper" ] "${profileBin}/theme-menu")
+          (action "󰸉" "Pick wallpaper" [
+            "wallpaper"
+            "background"
+            "image"
+          ] "${profileBin}/hypr-wallpaper-picker")
           (action "󰕾" "Audio controls" [ "volume" "microphone" "sound" ] "${profileBin}/hypr-controls audio")
           (action "" "Bluetooth controls" [ "headphones" "pair" ] "${profileBin}/hypr-controls bluetooth")
           (action "󰖩" "Network controls" [ "wifi" "internet" "vpn" ] "${profileBin}/hypr-controls network")
           (action "󰖂" "Tailscale" [ "vpn" "tailnet" "taildrop" ] "${profileBin}/hypr-controls tailscale")
+          (action "󰍹" "Display & brightness" [
+            "monitor"
+            "screen"
+            "scale"
+            "brightness"
+          ] "${profileBin}/hypr-controls monitor")
+          (action "󰁹" "Power & battery" [
+            "battery"
+            "power"
+            "profile"
+            "charge"
+          ] "${profileBin}/hypr-controls power")
+          (action "󰖔" "Toggle Night Light" [
+            "nightlight"
+            "redshift"
+            "hyprsunset"
+            "warm"
+          ] "${profileBin}/hypr-nightlight toggle")
+          (action "󰍛" "System monitor (OmaStats)" [
+            "stats"
+            "cpu"
+            "gpu"
+            "memory"
+            "processes"
+          ] "${profileBin}/hypr-controls stats")
+          (action "󰚩" "Herdr sessions" [
+            "herdr"
+            "agents"
+            "sessions"
+            "terminal"
+          ] "${profileBin}/hypr-controls herdr")
+          (action "󰥔" "World clock (Elsewhen)" [
+            "elsewhen"
+            "timezone"
+            "world"
+            "clock"
+          ] "${profileBin}/hypr-controls elsewhen")
+          (action "󰄀" "Webcam controls" [
+            "webcam"
+            "camera"
+            "video"
+            "exposure"
+          ] "${profileBin}/hypr-controls webcam")
+          (action "󰂚" "Notification center" [
+            "notifications"
+            "history"
+            "alerts"
+            "dnd"
+          ] "${profileBin}/hypr-notifications")
+          (action "" "Quake console" [
+            "quake"
+            "qconsole"
+            "scratchpad"
+            "terminal"
+          ] "${profileBin}/hypr-qconsole")
           (action "" "Session menu" [ "session" "system menu" ] "${profileBin}/hypr-session menu")
         ];
       };
@@ -413,6 +485,8 @@ in
             }"
           ];
           UMask = "0077";
+          MemoryLow = "64M";
+          ManagedOOMPreference = "avoid";
         };
       };
       walker = {
@@ -422,6 +496,8 @@ in
           ExecStartPre = "${profileBin}/hypr-theme-seed";
           # Walker invokes the Elephant CLI as well as using its socket.
           Environment = [ "PATH=${lib.makeBinPath [ elephant ]}:${profileBin}" ];
+          MemoryLow = "64M";
+          ManagedOOMPreference = "avoid";
         };
       };
     };

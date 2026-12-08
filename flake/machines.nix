@@ -18,11 +18,15 @@ let
     arxivScanner = inputs.arxiv-scanner-source;
     herdrCopyMode = inputs.herdr-copy-mode-source;
     inferenceOptimisationSkill = inputs.inference-optimisation-skill-source;
-    omapager = inputs.omapager-source;
     omarchyCalendar = inputs.omarchy-calendar-source;
     omarchyEmojis = inputs.omarchy-emojis-source;
+    omarchyGithub = inputs.omarchy-github-source;
+    omarchyHerdr = inputs.omarchy-herdr-source;
+    omarchyNotificationCenter = inputs.omarchy-notification-center-source;
     omarchySpotify = inputs.omarchy-spotify-source;
     omarchyWeather = inputs.omarchy-weather-source;
+    omarchyWebcam = inputs.omarchy-webcam-source;
+    omastats = inputs.omastats-source;
   };
   commonHomeModules = [
     {

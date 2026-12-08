@@ -97,12 +97,17 @@ let
     }
 
     #battery.critical:not(.charging), #pulseaudio.muted, #custom-recording,
-    #custom-notifications.quiet, #custom-agents.alarm {
+    #custom-notifications.quiet, #custom-agents.alarm, #custom-herdr.blocked {
       color: @red;
     }
 
-    #custom-arxiv.unseen {
+    #custom-arxiv.unseen, #custom-notifications.unread, #custom-nightlight.active,
+    #custom-herdr.done {
       color: @accent;
+    }
+
+    #custom-herdr.working {
+      color: @text;
     }
 
     /* Optical centring for the asymmetric Wi-Fi glyph. */
@@ -173,6 +178,44 @@ in
           on-click-right = "${settings.bar.commands.agents} refresh";
           on-click-middle = "${settings.bar.commands.agents} next";
         };
+        "custom/herdr" = {
+          exec = "hypr-herdr-status";
+          return-type = "json";
+          format = "{}";
+          interval = 5;
+          hide-empty-text = true;
+          tooltip = true;
+          on-click = settings.bar.commands.herdr;
+        };
+        "custom/monitor" = {
+          format = "󰍹";
+          tooltip-format = "Display & brightness";
+          on-click = settings.bar.commands.monitor;
+        };
+        "custom/nightlight" = {
+          exec = "hypr-nightlight waybar";
+          return-type = "json";
+          format = "{}";
+          interval = 15;
+          signal = 11;
+          tooltip = true;
+          on-click = "${settings.bar.commands.nightlight} && pkill -RTMIN+11 waybar";
+        };
+        "custom/stats" = {
+          format = "󰍛";
+          tooltip-format = "System monitor (OmaStats)";
+          on-click = settings.bar.commands.stats;
+        };
+        "custom/webcam" = {
+          format = "󰄀";
+          tooltip-format = "Webcam controls";
+          on-click = settings.bar.commands.webcam;
+        };
+        "custom/github" = {
+          format = "󰊤";
+          tooltip-format = "GitHub dashboard";
+          on-click = settings.bar.commands.github;
+        };
         "custom/weather" = {
           format = "󰐷";
           tooltip = "Weather radar";
@@ -198,8 +241,9 @@ in
         };
         clock = {
           format = "{:%H\n%M}";
-          tooltip-format = "{:%A %d %B %Y}";
+          tooltip-format = "{:%A %d %B %Y} · right-click World Clock";
           on-click = settings.bar.commands.calendar;
+          on-click-right = settings.bar.commands.elsewhen;
         };
         tray.spacing = settings.bar.traySpacing;
         pulseaudio = {
@@ -320,6 +364,7 @@ in
             critical = 10;
           };
           tooltip-format = "{capacity}% · {timeTo}";
+          on-click = settings.bar.commands.battery;
         };
         "custom/notifications" = {
           exec = "hypr-notification-status";
@@ -352,6 +397,8 @@ in
       ExecReload = "${pkgs.coreutils}/bin/kill -SIGUSR2 $MAINPID";
       Restart = "on-failure";
       RestartSec = 2;
+      MemoryLow = "128M";
+      ManagedOOMPreference = "avoid";
     };
     Install.WantedBy = [ "hyprland-session.target" ];
   };

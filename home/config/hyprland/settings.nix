@@ -30,8 +30,8 @@ rec {
     gapsIn = 5;
     gapsOut = 8;
     floatGaps = 8;
-    activeOpacity = 0.92;
-    inactiveOpacity = 0.87;
+    activeOpacity = 1.0;
+    inactiveOpacity = 1.0;
     blur = true;
     shadow = true;
     shadowRange = 4;
@@ -103,10 +103,18 @@ rec {
       network = "hypr-controls network";
       bluetooth = "hypr-controls bluetooth";
       tailscale = "hypr-controls tailscale";
+      battery = "hypr-controls power";
+      monitor = "hypr-controls monitor";
+      elsewhen = "hypr-controls elsewhen";
       calendar = "hypr-controls calendar";
       weather = "hypr-controls weather";
       arxiv = "hypr-controls arxiv";
       agents = "hypr-controls agents";
+      herdr = "hypr-controls herdr";
+      stats = "hypr-controls stats";
+      webcam = "hypr-controls webcam";
+      github = "hypr-controls github";
+      nightlight = "hypr-nightlight toggle";
       notifications = "hypr-notifications";
       music = cliampCommand;
       power = "hypr-session menu";
@@ -114,6 +122,7 @@ rec {
     modulesLeft = [
       "custom/launcher"
       "custom/agents"
+      "custom/herdr"
       "custom/recording"
       "hyprland/workspaces"
     ];
@@ -142,6 +151,11 @@ rec {
           "custom/controls"
           "pulseaudio"
           "bluetooth"
+          "custom/monitor"
+          "custom/nightlight"
+          "custom/stats"
+          "custom/webcam"
+          "custom/github"
           "custom/media"
           "idle_inhibitor"
           "custom/notifications"
@@ -316,6 +330,17 @@ rec {
       "SUPER, F, Full screen, fullscreen, 0"
       "SUPER, G, Toggle window floating, togglefloating,"
       "SUPER SHIFT, G, Toggle agent usage, exec, hypr-controls agents"
+      "SUPER, grave, Quake console, exec, hypr-qconsole"
+      "SUPER, comma, Act on notification, exec, hypr-notifications act"
+      "SUPER ALT, comma, Dismiss notification, exec, hypr-notifications dismiss-one"
+      "SUPER SHIFT, comma, Dismiss all notifications, exec, hypr-notifications dismiss-all"
+      "SUPER SHIFT ALT, comma, Replay notifications, exec, hypr-notifications replay"
+      "SUPER CTRL, comma, Notification keyboard mode, exec, hypr-notifications keyboard"
+      "SUPER CTRL ALT, comma, Toggle Do Not Disturb, exec, hypr-notifications dnd"
+      "SUPER, Delete, Notification center, exec, hypr-notifications"
+      "SUPER ALT, R, New reminder, exec, hypr-controls reminders"
+      "SUPER ALT, N, Toggle night light, exec, hypr-nightlight toggle"
+      "SUPER ALT, W, Pick wallpaper, exec, hypr-wallpaper-picker"
       "SUPER, W, Focus on above window, movefocus, u"
       "SUPER, A, Focus on left window, movefocus, l"
       "SUPER, S, Focus on below window, movefocus, d"
@@ -344,16 +369,16 @@ rec {
       ", Print, Screenshot, exec, grimblast save area - | satty --filename -"
     ];
     bindle = [
-      ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-      ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-      ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-      ", XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-      ", XF86AudioPlay, exec, playerctl play-pause"
-      ", XF86AudioPause, exec, playerctl play-pause"
-      ", XF86AudioNext, exec, playerctl next"
-      ", XF86AudioPrev, exec, playerctl previous"
-      ", XF86MonBrightnessUp, exec, brightnessctl -e4 -n2 set 5%+"
-      ", XF86MonBrightnessDown, exec, brightnessctl -e4 -n2 set 5%-"
+      ", XF86AudioRaiseVolume, exec, hypr-osd-control vol-up"
+      ", XF86AudioLowerVolume, exec, hypr-osd-control vol-down"
+      ", XF86AudioMute, exec, hypr-osd-control vol-mute"
+      ", XF86AudioMicMute, exec, hypr-osd-control mic-mute"
+      ", XF86AudioPlay, exec, hypr-osd-control media-play"
+      ", XF86AudioPause, exec, hypr-osd-control media-play"
+      ", XF86AudioNext, exec, hypr-osd-control media-next"
+      ", XF86AudioPrev, exec, hypr-osd-control media-prev"
+      ", XF86MonBrightnessUp, exec, hypr-osd-control brightness-up"
+      ", XF86MonBrightnessDown, exec, hypr-osd-control brightness-down"
     ];
     bindr = [ "SUPER, Super_L, exec, hypr-launcher" ];
     bindm = [

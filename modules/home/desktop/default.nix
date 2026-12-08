@@ -12,7 +12,7 @@
     ./panels
     ./launcher.nix
     ./network.nix
-    ./panels/workspace-pager.nix
+    ./panels/notifications.nix
     ./panels/media.nix
   ];
 

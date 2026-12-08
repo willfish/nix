@@ -2,9 +2,9 @@
 panel=${1:-}
 action=${2:-open}
 case "$panel" in
-audio | bluetooth | network | tailscale | calendar | weather | agents | arxiv) ;;
+audio | bluetooth | network | tailscale | power | monitor | elsewhen | calendar | weather | agents | arxiv | herdr | stats | webcam | github | reminders) ;;
 *)
-  echo 'Usage: hypr-controls audio|bluetooth|network|tailscale|calendar|weather|agents|arxiv [toggle|show|refresh|next]' >&2
+  echo 'Usage: hypr-controls audio|bluetooth|network|tailscale|power|monitor|elsewhen|calendar|weather|agents|arxiv|herdr|stats|webcam|github|reminders [toggle|show|refresh|next]' >&2
   exit 2
   ;;
 esac
@@ -22,7 +22,7 @@ if [[ $action == show && $panel != agents ]]; then
   exit 2
 fi
 if [[ $action != open && $action != show && $action != next && ! ($panel == tailscale && $action == toggle) ]]; then
-  echo 'Usage: hypr-controls audio|bluetooth|network|tailscale|calendar|weather|agents|arxiv [toggle|show|refresh|next]' >&2
+  echo 'Usage: hypr-controls <panel> [toggle|show|refresh|next]' >&2
   exit 2
 fi
 if [[ $action == next && $panel != agents ]]; then
@@ -51,6 +51,9 @@ mapfile -t anchor < <(hyprctl -j monitors | jq -r --argjson p "$cursor" '
 for _ in {1..30}; do
   if quickshell ipc --path "$HYPR_CONTROLS_CONFIG" show 2>/dev/null |
     grep -q 'controls'; then
+    if [[ $panel == reminders ]]; then
+      exec quickshell ipc --path "$HYPR_CONTROLS_CONFIG" call shell toggle omarchy.reminders '{}'
+    fi
     if [[ $action == toggle ]]; then
       exec quickshell ipc --path "$HYPR_CONTROLS_CONFIG" call omarchy.tailscale toggleTailscale
     fi
