@@ -5,15 +5,15 @@
   runCommand,
 }:
 let
-  version = "0.1.14";
+  version = "0.1.17";
   plugin = fetchurl {
     url = "https://registry.npmjs.org/agy-acp-opencode-provider/-/agy-acp-opencode-provider-${version}.tgz";
-    hash = "sha512-kHJA7uHhqPhfKas0ugYFwLUpjizaZrMvaLNo4PxaDC3S4AIywhQIrkUlDw3D7gKA6bjj59Sf9ffVtrsQqBIZ6w==";
+    hash = "sha512-nvqkb7NDDROm8AZtD5NrQBkbNyQ1SzSHuJkeCDehPoY4wmoPqW1jW1wpfImcZaYAbn2h+rvJx0R1bbS9RSYNtg==";
   };
   # OpenCode supplies @opencode/plugin from its own runtime.
   aiSdk = fetchurl {
-    url = "https://registry.npmjs.org/@ai-sdk/provider/-/provider-3.0.8.tgz";
-    hash = "sha512-oGMAgGoQdBXbZqNG0Ze56CHjDZ1IDYOwGYxYjO5KLSlz5HiNQ9udIXsPZ61VWaHGZ5XW/jyjmr6t2xz2jGVwbQ==";
+    url = "https://registry.npmjs.org/@ai-sdk/provider/-/provider-3.0.19.tgz";
+    hash = "sha512-5lWq7zSfRaU5ylDESn3sDQjgGl2AI1vjZKO/6JY3aFW70ct4zcP1kN+ZUYOuTXr28fVsYbyu2YFhddLdIgQFZQ==";
   };
 in
 runCommand "opencode-agy-acp-${version}" { } ''

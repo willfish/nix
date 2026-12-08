@@ -55,11 +55,11 @@
 
     # Agent, MCP and desktop flakes.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    hermes-agent.url = "github:NousResearch/hermes-agent/4d04303818b61bf3aa09278af48356315515965b";
+    hermes-agent.url = "github:NousResearch/hermes-agent/v0.23.6";
     # Official release binary; keep store paths compatible with herdr.cachix.org.
     herdr.url = "github:herdrdev/herdr-nix";
     hex = {
-      url = "github:anomalyco/hex/v3.4.0";
+      url = "github:anomalyco/hex/v3.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
@@ -83,7 +83,7 @@
 
     # Upstream sources and data; revisions and hashes are in flake.lock.
     agent-browser-source = {
-      url = "github:vercel-labs/agent-browser/v0.43.0";
+      url = "github:vercel-labs/agent-browser/v0.45.0";
       flake = false;
     };
     arxiv-scanner-source = {
