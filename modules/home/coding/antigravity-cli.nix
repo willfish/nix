@@ -22,6 +22,7 @@ in
 {
   home.packages = [ pkgs.local.antigravity-cli ];
 
+  coding.opencode.defaultModel = lib.mkDefault "agy-acp/gemini-4-neon";
   coding.opencode.extraPlugins = [
     {
       package = "${pkgs.local.opencode-agy-acp}";

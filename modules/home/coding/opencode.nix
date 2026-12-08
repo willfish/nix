@@ -132,6 +132,11 @@ let
 in
 {
   options.coding.opencode = {
+    defaultModel = lib.mkOption {
+      type = lib.types.str;
+      default = "openai/gpt-6.2-sol";
+      description = "Default OpenCode model in provider/model format.";
+    };
     wrapperInit = lib.mkOption {
       type = lib.types.lines;
       default = "";
@@ -177,7 +182,7 @@ in
       };
       ".config/opencode/opencode.json".text = builtins.toJSON {
         "$schema" = "https://opencode.ai/config.json";
-        model = "openai/gpt-6.2-sol";
+        model = config.coding.opencode.defaultModel;
         mcp.servers = mcpServers;
         autoupdate = false;
         experimental.todo = true;
