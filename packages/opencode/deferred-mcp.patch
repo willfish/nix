@@ -1,8 +1,8 @@
 diff --git a/packages/client/src/promise/generated/types.ts b/packages/client/src/promise/generated/types.ts
-index a80766644d..6f95040858 100644
+index d6f185aa..4bae46fa 100644
 --- a/packages/client/src/promise/generated/types.ts
 +++ b/packages/client/src/promise/generated/types.ts
-@@ -317,6 +317,8 @@ export type McpStatusConnected = { status: "connected" }
+@@ -321,6 +321,8 @@ export type McpStatusConnected = { status: "connected" }
 
  export type McpStatusPending = { status: "pending" }
 
@@ -11,7 +11,7 @@ index a80766644d..6f95040858 100644
  export type McpStatusDisabled = { status: "disabled" }
 
  export type McpStatusFailed = { status: "failed"; error: string }
-@@ -1005,7 +1007,13 @@ export type IntegrationCommandAttempt = { attemptID: IntegrationAttemptID; time:
+@@ -1030,7 +1032,13 @@ export type IntegrationCommandAttempt = { attemptID: IntegrationAttemptID; time:
 
  export type McpServer = {
    name: string
@@ -26,7 +26,7 @@ index a80766644d..6f95040858 100644
    title?: string
    integrationID?: IntegrationID
  }
-@@ -2882,10 +2890,12 @@ export type ConfigEntry =
+@@ -2933,10 +2941,12 @@ export type ConfigEntry =
              [x: string]:
                | {
                    type: "local"
@@ -39,7 +39,7 @@ index a80766644d..6f95040858 100644
                    codemode?: boolean
                    timeout?: { startup?: number; catalog?: number; execution?: number }
                    protocol?: McpProtocol
-@@ -2893,6 +2903,7 @@ export type ConfigEntry =
+@@ -2944,6 +2954,7 @@ export type ConfigEntry =
                  }
                | {
                    type: "remote"
@@ -47,15 +47,15 @@ index a80766644d..6f95040858 100644
                    url: string
                    headers?: { [x: string]: string }
                    oauth?:
-@@ -2906,6 +2917,7 @@ export type ConfigEntry =
-                       }
+@@ -2958,6 +2969,7 @@ export type ConfigEntry =
                      | false
+                   identity?: string
                    disabled?: boolean
 +                  lazy?: boolean
                    codemode?: boolean
                    timeout?: { startup?: number; catalog?: number; execution?: number }
                    protocol?: McpProtocol
-@@ -4723,10 +4735,12 @@ export type ExperimentalMcpAddInput = {
+@@ -4803,10 +4815,12 @@ export type ExperimentalMcpAddInput = {
    readonly config:
      | {
          readonly type: "local"
@@ -68,7 +68,7 @@ index a80766644d..6f95040858 100644
          readonly codemode?: boolean
          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
          readonly protocol?: "legacy" | "auto" | "2026-07-28"
-@@ -4734,6 +4748,7 @@ export type ExperimentalMcpAddInput = {
+@@ -4814,6 +4828,7 @@ export type ExperimentalMcpAddInput = {
        }
      | {
          readonly type: "remote"
@@ -76,32 +76,82 @@ index a80766644d..6f95040858 100644
          readonly url: string
          readonly headers?: { readonly [x: string]: string }
          readonly oauth?:
-@@ -4747,6 +4762,7 @@ export type ExperimentalMcpAddInput = {
-             }
+@@ -4828,6 +4843,7 @@ export type ExperimentalMcpAddInput = {
            | false
+         readonly identity?: string
          readonly disabled?: boolean
 +        readonly lazy?: boolean
          readonly codemode?: boolean
          readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
          readonly protocol?: "legacy" | "auto" | "2026-07-28"
 diff --git a/packages/core/src/codemode/catalog.ts b/packages/core/src/codemode/catalog.ts
-index 31124e8d94..f15d9c3515 100644
+index 4c7fa1e9..fbe16f1b 100644
 --- a/packages/core/src/codemode/catalog.ts
 +++ b/packages/core/src/codemode/catalog.ts
-@@ -75,7 +75,7 @@ export function summarize(inventory: Inventory, options: Options = {}): Summary
-         ...(description === undefined ? {} : { description }),
-         tools: sorted.map((entry) => entry.path),
-         selectionOrder: sorted.filter((entry) => !entry.tool.pinned),
--        selectedListings: sorted.filter((entry) => entry.tool.pinned).map(listing),
-+        selectedListings: sorted.filter((entry) => entry.tool.pinned && budget > 0).map(listing),
-         selectionIndex: 0,
-       }
-     })
+@@ -66,26 +66,41 @@ Tools with signatures below are ready to call on \`tools\` with \`await\`. For a
+
+ - ${searchSignature}`
+
+-export function build(inventory: Inventory): Catalog {
++export type Options = {
++  readonly pinned?: boolean
++}
++
++export function build(inventory: Inventory, options: Options = {}): Catalog {
++  const showPinned = options.pinned ?? true
+   const entries = inventory.tools.toSorted(byName)
+   const tools = entries.filter((entry): entry is Tool => entry.type === "tool")
+   return Rendered.make({
+     header,
+     blocks: [
+-      ...tools.flatMap((tool) => (tool.pinned ? [listing("tool", [tool.name], tool.signature, tool.description)] : [])),
+-      ...other(tools.filter((tool) => !tool.pinned).toSorted((left, right) => (left.order ?? 0) - (right.order ?? 0))),
+-      ...entries.flatMap((entry) => (entry.type === "namespace" ? namespaceBlocks(entry, []) : [])),
++      ...tools.flatMap((tool) =>
++        showPinned && tool.pinned ? [listing("tool", [tool.name], tool.signature, tool.description)] : [],
++      ),
++      ...other(
++        tools
++          .filter((tool) => !showPinned || !tool.pinned)
++          .toSorted((left, right) => (left.order ?? 0) - (right.order ?? 0)),
++      ),
++      ...entries.flatMap((entry) => (entry.type === "namespace" ? namespaceBlocks(entry, [], showPinned) : [])),
+     ],
+   })
+ }
+
+-function namespaceBlocks(namespace: Namespace, parent: ReadonlyArray<string>): ReadonlyArray<Block> {
++function namespaceBlocks(
++  namespace: Namespace,
++  parent: ReadonlyArray<string>,
++  showPinned: boolean,
++): ReadonlyArray<Block> {
+   if (!hasTools(namespace)) return []
+   const path = [...parent, namespace.name]
+   // Nested namespaces fold into their top-level one unless they describe themselves.
+   const own =
+     parent.length === 0 || described(namespace)
+-      ? [listing("namespace", path, path.join("."), namespace.description, more(folded(namespace)))]
++      ? [listing("namespace", path, path.join("."), namespace.description, more(showPinned ? folded(namespace) : []))]
+       : []
+   return [
+     ...own,
+@@ -93,8 +108,8 @@ function namespaceBlocks(namespace: Namespace, parent: ReadonlyArray<string>): R
+       .toSorted(byName)
+       .flatMap((entry) =>
+         entry.type === "namespace"
+-          ? namespaceBlocks(entry, path)
+-          : entry.pinned
++          ? namespaceBlocks(entry, path, showPinned)
++          : showPinned && entry.pinned
+             ? [listing("tool", [...path, entry.name], entry.signature, entry.description)]
+             : [],
+       ),
 diff --git a/packages/core/src/mcp/index.ts b/packages/core/src/mcp/index.ts
-index 2b36b3c1dd..4e6da24c0b 100644
+index 2a006c1a..fb8e5905 100644
 --- a/packages/core/src/mcp/index.ts
 +++ b/packages/core/src/mcp/index.ts
-@@ -142,7 +142,11 @@ const advance = (entry: ServerEntry, transition: McpLifecycle.Transition) => {
+@@ -153,7 +153,11 @@ const advance = (entry: ServerEntry, transition: McpLifecycle.Transition) => {
  }
 
  const status = (entry: ServerEntry): Status =>
@@ -114,7 +164,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
 
  // A client-hosted MCP server attached over a connection the client opened. Internal: never listed,
  // never reconciled against config, and removed entirely once its scope or connection closes.
-@@ -217,17 +221,32 @@ export interface Interface extends State.Transformable<Editor> {
+@@ -228,17 +232,32 @@ export interface Interface extends State.Transformable<Editor> {
      readonly sessionID?: Session.ID
    }) => Effect.Effect<ToolResult, NotFoundError | ToolCallError>
    readonly instructions: () => Effect.Effect<ServerInstructions[]>
@@ -149,13 +199,11 @@ index 2b36b3c1dd..4e6da24c0b 100644
    }) => Effect.Effect<ResourceContent | undefined, Error>
    /** Experimental: skills that connected servers list through MCP Skills. */
    readonly skills: () => Effect.Effect<Skill[]>
-@@ -450,6 +469,23 @@ export const layer = (options?: Options) =>
+@@ -463,6 +482,21 @@ export const layer = (options?: Options) =>
        fork(pool.maintenance)
 
        const entries = new Map<ServerName, ServerEntry>()
 +      const delivered = new Map<string, string>()
-+      const isRecord = (value: unknown): value is Record<string, unknown> =>
-+        value !== null && typeof value === "object" && !Array.isArray(value)
 +      const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex")
 +      const cacheKey = (name: string, config: Mcp.ServerConfig) =>
 +        `mcp/catalog/v1/${digest([location.workspaceID, location.directory, name, config, entries.get(ServerName.make(name))?.credentialID ?? "anonymous"])}`
@@ -173,7 +221,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
        const attached = new Map<ServerName, AttachedEntry[]>()
        // Serializes lifecycle operations per server. Anything taking this lock from a connection
        // callback must stay forked: lifecycle operations close scopes while holding it, firing onClose.
-@@ -1057,6 +1093,33 @@ export const layer = (options?: Options) =>
+@@ -1092,6 +1126,33 @@ export const layer = (options?: Options) =>
            ),
          })
 
@@ -207,7 +255,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
        const disposeServer = Effect.fnUntraced(function* (name: ServerName, entry: ServerEntry) {
          const toolsChanged = advance(entry, { _tag: "Reset" })
          yield* entry.connection.stop
-@@ -1077,6 +1140,12 @@ export const layer = (options?: Options) =>
+@@ -1112,6 +1173,12 @@ export const layer = (options?: Options) =>
              yield* bus.publish(McpEvent.StatusChanged, { server: name })
              return
            }
@@ -220,7 +268,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
            yield* entry.connection.start
          }).pipe(
            // Settle startup even when registration fails or replacement is interrupted, so readers cannot hang.
-@@ -1218,6 +1287,12 @@ export const layer = (options?: Options) =>
+@@ -1253,6 +1320,12 @@ export const layer = (options?: Options) =>
                yield* bus.publish(McpEvent.StatusChanged, { server: name })
                continue
              }
@@ -233,7 +281,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
              fork(
                Effect.gen(function* () {
                  // connect() or disconnect() may have settled the server while this startup waited to run.
-@@ -1299,7 +1374,7 @@ export const layer = (options?: Options) =>
+@@ -1343,7 +1416,7 @@ export const layer = (options?: Options) =>
                ([name, entry]): ServerInfo => ({
                  name,
                  status: status(entry),
@@ -242,7 +290,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
                  integrationID: entry.integrationID,
                }),
              )
-@@ -1342,7 +1417,9 @@ export const layer = (options?: Options) =>
+@@ -1386,7 +1459,9 @@ export const layer = (options?: Options) =>
          // Reads report what is connected now; servers still starting contribute once they publish a change.
          tools: Effect.fn("MCP.tools")(function* () {
            const compare = (a: Tool, b: Tool) => a.server.localeCompare(b.server) || a.name.localeCompare(b.name)
@@ -253,7 +301,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
            if (attached.size === 0) return configured.sort(compare)
            const clients = Array.from(attached.values()).flatMap((stack) => stack.at(-1)?.tools ?? [])
            if (clients.length === 0) return configured.sort(compare)
-@@ -1414,7 +1491,7 @@ export const layer = (options?: Options) =>
+@@ -1458,7 +1533,7 @@ export const layer = (options?: Options) =>
                    : error,
                ),
              )
@@ -262,7 +310,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
          }),
          instructions: Effect.fn("MCP.instructions")(function* () {
            // An attached client's instructions speak for its name, as its tools do; the newest live one serves.
-@@ -1433,6 +1510,70 @@ export const layer = (options?: Options) =>
+@@ -1477,6 +1552,70 @@ export const layer = (options?: Options) =>
              .concat(clients)
              .toSorted((a, b) => a.server.localeCompare(b.server))
          }),
@@ -333,7 +381,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
          prompts: Effect.fn("MCP.prompts")(function* () {
            return Array.from(entries)
              .flatMap(([server, entry]) =>
-@@ -1447,13 +1588,13 @@ export const layer = (options?: Options) =>
+@@ -1491,13 +1630,13 @@ export const layer = (options?: Options) =>
              connection.prompt({ name: input.name, args: input.args }),
            )
          }),
@@ -349,7 +397,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
                      Effect.map((catalog) => toCatalog(name, catalog)),
                      Effect.orElseSucceed(() => empty),
                    )
-@@ -1466,14 +1607,20 @@ export const layer = (options?: Options) =>
+@@ -1510,14 +1649,20 @@ export const layer = (options?: Options) =>
            const name = ServerName.make(input.server)
            const target = yield* connected(name)
            if (!target.client) return ResourceCatalog.make({ resources: [], templates: [] })
@@ -374,7 +422,7 @@ index 2b36b3c1dd..4e6da24c0b 100644
            if (!result) return undefined
            return ResourceContent.make({
 diff --git a/packages/core/src/mcp/instructions.ts b/packages/core/src/mcp/instructions.ts
-index 0c5733c033..39560bd208 100644
+index 0c5733c0..39560bd2 100644
 --- a/packages/core/src/mcp/instructions.ts
 +++ b/packages/core/src/mcp/instructions.ts
 @@ -1,8 +1,10 @@
@@ -475,10 +523,10 @@ index 0c5733c033..39560bd208 100644
      })
    }),
 diff --git a/packages/core/src/mcp/pool.ts b/packages/core/src/mcp/pool.ts
-index 4ce35af670..d0995b636b 100644
+index b348b5b2..750d73f6 100644
 --- a/packages/core/src/mcp/pool.ts
 +++ b/packages/core/src/mcp/pool.ts
-@@ -92,12 +92,14 @@ export const key = (input: RemoteKey | LocalKey) => {
+@@ -93,12 +93,14 @@ export const key = (input: RemoteKey | LocalKey) => {
      catalog: input.config.timeout?.catalog ?? null,
      execution: input.config.timeout?.execution ?? null,
    } satisfies Record<keyof Mcp.TimeoutConfig, Schema.Json>
@@ -495,7 +543,7 @@ index 4ce35af670..d0995b636b 100644
    }
    if ("credential" in input) {
 diff --git a/packages/core/src/mcp/resilience.ts b/packages/core/src/mcp/resilience.ts
-index 1a24fecbcd..e547a23c5a 100644
+index c887e7e9..09130c62 100644
 --- a/packages/core/src/mcp/resilience.ts
 +++ b/packages/core/src/mcp/resilience.ts
 @@ -69,11 +69,13 @@ export const savedKey = (input: {
@@ -511,9 +559,9 @@ index 1a24fecbcd..e547a23c5a 100644
              disabled: null,
 +            lazy: null,
              pool: null,
-           } satisfies Record<keyof Mcp.RemoteConfig | "workspaceID" | "credential", Schema.Json>)
-         : ({
-@@ -82,9 +84,11 @@ export const savedKey = (input: {
+             // Servers that use an identity save no listing, so the key leaves it out and stays as it was.
+           } satisfies Record<Exclude<keyof Mcp.RemoteConfig, "identity"> | "workspaceID" | "credential", Schema.Json>)
+@@ -83,9 +85,11 @@ export const savedKey = (input: {
              command: input.config.command,
              cwd: input.cwd ?? null,
              environment: nonEmpty(input.config.environment),
@@ -526,7 +574,7 @@ index 1a24fecbcd..e547a23c5a 100644
              codemode: null,
            } satisfies Record<keyof Mcp.LocalConfig | "workspaceID", Schema.Json>),
 diff --git a/packages/core/src/session/context.ts b/packages/core/src/session/context.ts
-index 869b0c9242..c4d8c2694d 100644
+index 45744e3b..2c5fa752 100644
 --- a/packages/core/src/session/context.ts
 +++ b/packages/core/src/session/context.ts
 @@ -7,7 +7,6 @@ import { Agent } from "../agent.js"
@@ -536,8 +584,8 @@ index 869b0c9242..c4d8c2694d 100644
 -import { CodeModeInstructions } from "../codemode/instructions.js"
  import { CodeModeRepl } from "../codemode/repl.js"
  import { CodeModeTool } from "../codemode/tool.js"
- import { Database } from "../database/database.js"
-@@ -215,7 +214,7 @@ const layer = Layer.effect(
+ import { BlobStore } from "../blob-store.js"
+@@ -229,7 +228,7 @@ const layer = Layer.effect(
            discovery: discovery.load(),
            skills: skillInstructions.load(policy),
            references: referenceInstructions.load(),
@@ -546,7 +594,7 @@ index 869b0c9242..c4d8c2694d 100644
            machines: machineInstructions.load(),
            entries: entries.load(sessionID),
          },
-@@ -228,7 +227,6 @@ const layer = Layer.effect(
+@@ -242,7 +241,6 @@ const layer = Layer.effect(
          // prompt-cache prefix: user-level catalog and guidance, then project instructions, then
          // the date and environment, which vary by day and directory.
          instructions: Instructions.combine([
@@ -555,35 +603,35 @@ index 869b0c9242..c4d8c2694d 100644
              codeModeAgents && tools.codeModeCatalog !== undefined,
              !Permission.Policy.isActionDenied(policy, "subagent"),
 diff --git a/packages/core/src/session/model-request.ts b/packages/core/src/session/model-request.ts
-index 7cdf7d56d6..1f4c631600 100644
+index c43d7481..6aa0c8ce 100644
 --- a/packages/core/src/session/model-request.ts
 +++ b/packages/core/src/session/model-request.ts
-@@ -34,6 +34,8 @@ import { HttpClientRequest, HttpClientResponse } from "effect/http"
- import { makeLocationNode } from "@opencode/util/effect/app-node"
+@@ -34,6 +34,8 @@ import { makeLocationNode } from "@opencode/util/effect/app-node"
  import { App } from "../app.js"
+ import { Flag } from "../flag.js"
  import { Instructions } from "../instructions/index.js"
 +import { CodeModeCatalog } from "../codemode/catalog.js"
 +import { CodeModeInstructions } from "../codemode/instructions.js"
  import { Mime } from "../mime.js"
  import { Pdf } from "../pdf.js"
  import { Permission } from "../permission.js"
-@@ -126,6 +128,11 @@ export const baseTranscript = (input: {
+@@ -129,6 +131,11 @@ export const baseTranscript = (input: {
            ? input.agent.system
            : SessionSystemPrompt.make(input.tools.definitions.map((tool) => tool.name)),
        ),
 +      SystemPart.make(
 +        input.tools.codeModeCatalog === undefined
 +          ? ""
-+          : CodeModeInstructions.render(CodeModeCatalog.summarize(input.tools.codeModeCatalog, { budget: 0 })),
++          : CodeModeInstructions.render(CodeModeCatalog.build(input.tools.codeModeCatalog, { pinned: false })),
 +      ),
        {
          ...SystemPart.make(Instructions.join(input.initial)),
          metadata: { experimental: { instructions: input.initial } },
 diff --git a/packages/core/src/tool/mcp.ts b/packages/core/src/tool/mcp.ts
-index bde554e411..537887016a 100644
+index d415112d..c36e8947 100644
 --- a/packages/core/src/tool/mcp.ts
 +++ b/packages/core/src/tool/mcp.ts
-@@ -45,6 +45,88 @@ export const layer = Layer.effect(
+@@ -75,6 +75,88 @@ export const layer = Layer.effect(
      const lock = Semaphore.makeUnsafe(1)
      let discovered: Mcp.Tool[] = []
 
@@ -672,7 +720,7 @@ index bde554e411..537887016a 100644
      // Register once after initial discovery; only subsequent updates need a debounced reload.
      const initial = yield* lock
        .withPermit(
-@@ -76,6 +158,19 @@ export const layer = Layer.effect(
+@@ -109,6 +191,19 @@ export const layer = Layer.effect(
                        metadata: { input: input ?? {} },
                        ...Permission.invocation(context),
                      })
@@ -692,7 +740,7 @@ index bde554e411..537887016a 100644
                      const result = yield* mcp
                        .callTool({
                          server: tool.server,
-@@ -115,6 +210,7 @@ export const layer = Layer.effect(
+@@ -169,6 +264,7 @@ export const layer = Layer.effect(
                    }).pipe(
                      Effect.mapError((error) => {
                        if (error instanceof ToolFailure) return error
@@ -701,23 +749,24 @@ index bde554e411..537887016a 100644
                          return new ToolFailure({ message: error.message, error })
                        if (error instanceof Permission.CorrectedError)
 diff --git a/packages/core/src/tool/plugin/mcp-resource.ts b/packages/core/src/tool/plugin/mcp-resource.ts
-index 18712bada2..a0892cad19 100644
+index ef28a6c9..04fbe6b5 100644
 --- a/packages/core/src/tool/plugin/mcp-resource.ts
 +++ b/packages/core/src/tool/plugin/mcp-resource.ts
-@@ -42,8 +42,10 @@ export const Plugin = {
+@@ -44,8 +44,12 @@ export const Plugin = {
                  metadata: {},
                  ...Permission.invocation(context),
                })
--              if (input.server === undefined) return { output: yield* mcp.resourceCatalog() }
--              return { output: yield* mcp.resources({ server: input.server }) }
 +              for (const server of servers)
 +                yield* mcp.prepare({ server, sessionID: context.sessionID, messageID: context.messageID })
-+              if (input.server === undefined) return { output: yield* mcp.resourceCatalog(context.sessionID) }
-+              return { output: yield* mcp.resources({ server: input.server, sessionID: context.sessionID }) }
-             }).pipe(Effect.mapError((error) => new ToolFailure({ message: error.message, error }))),
-         })
-         editor.add({
-@@ -69,7 +71,8 @@ export const Plugin = {
+               const catalog =
+-                input.server === undefined ? yield* mcp.resourceCatalog() : yield* mcp.resources({ server: input.server })
++                input.server === undefined
++                  ? yield* mcp.resourceCatalog(context.sessionID)
++                  : yield* mcp.resources({ server: input.server, sessionID: context.sessionID })
+               // MCP App views (`ui://`) are UI for the client to render, not content for the model.
+               return {
+                 output: {
+@@ -85,7 +89,8 @@ export const Plugin = {
                  metadata: { server: input.server, uri: input.uri },
                  ...Permission.invocation(context),
                })
@@ -727,58 +776,30 @@ index 18712bada2..a0892cad19 100644
                if (!resource)
                  return yield* new ToolFailure({
                    message: `MCP server "${input.server}" is not connected or does not expose resources`,
-diff --git a/packages/core/test/codemode/catalog.test.ts b/packages/core/test/codemode/catalog.test.ts
-index 4c268b1618..a4b771ffe6 100644
---- a/packages/core/test/codemode/catalog.test.ts
-+++ b/packages/core/test/codemode/catalog.test.ts
-@@ -54,11 +54,11 @@ describe("CodeModeCatalog.summarize", () => {
-     expect(catalog.namespaces.every((namespace) => namespace.entries.length === 0)).toBe(true)
-   })
-
--  test("always retains pinned tools beyond the inline budget", () => {
-+  test("retains pinned tools beyond a positive inline budget", () => {
-     const pinned = [entry("alpha.first", "First", undefined, true), entry("beta.second", "Second", undefined, true)]
-     const catalog = CodeModeCatalog.summarize(
-       { tools: [...pinned, entry("alpha.unpinned", "Unpinned")] },
--      { budget: 0 },
-+      { budget: 1 },
-     )
-
-     expect(shown(catalog)).toBe(2)
-@@ -110,7 +110,7 @@ describe("CodeModeCatalog.summarize", () => {
-
-   test("shows pinned tools' full descriptions", () => {
-     const tool = entry("alpha.one", `Summary  \n\n  indented ${"x".repeat(2_001)}\nLast\n`, undefined, true)
--    expect(CodeModeCatalog.summarize({ tools: [tool] }, { budget: 0 }).namespaces[0]?.entries[0]?.line).toBe(
-+    expect(CodeModeCatalog.summarize({ tools: [tool] }, { budget: 1 }).namespaces[0]?.entries[0]?.line).toBe(
-       `  - ${tool.signature} // Summary\n    //\n    //   indented ${"x".repeat(2_001)}\n    // Last`,
-     )
-   })
 diff --git a/packages/core/test/codemode/instructions.test.ts b/packages/core/test/codemode/instructions.test.ts
-index 9b4f72cac4..a90b0373df 100644
+index 13829dc0..0b0cec91 100644
 --- a/packages/core/test/codemode/instructions.test.ts
 +++ b/packages/core/test/codemode/instructions.test.ts
-@@ -25,6 +25,18 @@ const lookup: CodeModeCatalog.Tool = {
+@@ -35,6 +35,17 @@ const orders: CodeModeCatalog.Namespace = {
  }
 
  describe("CodeModeInstructions", () => {
-+  it.effect("keeps a zero-budget index discoverable without pinned example schemas", () =>
++  it.effect("keeps a compact index discoverable without pinned example schemas", () =>
 +    Effect.sync(() => {
-+      const summary = CodeModeCatalog.summarize({ tools: [{ ...echo, pinned: true }, lookup] }, { budget: 0 })
-+      expect(summary.total).toBe(2)
-+      expect(summary.namespaces.flatMap((namespace) => namespace.entries)).toEqual([])
-+      const prompt = CodeModeInstructions.render(summary)
++      const catalog = CodeModeCatalog.build({ tools: [notes(true), orders] }, { pinned: false })
++      const prompt = CodeModeInstructions.render(catalog)
 +      expect(prompt).toContain("search(")
-+      expect(prompt).toContain("- notes (1 tool, none shown)")
++      expect(prompt).toContain("- notes")
++      expect(prompt).toContain("- orders")
 +      expect(prompt).not.toContain(echo.signature)
-+      expect(prompt).not.toContain(lookup.signature)
++      expect(prompt).not.toContain("tools.orders.lookup(")
 +    }),
 +  )
    it.effect("instructs the model not to call execute while the catalog is empty", () =>
      Effect.gen(function* () {
        const initialized = yield* readInitial(CodeModeInstructions.make({ tools: [] }))
 diff --git a/packages/core/test/fixture/mcp.ts b/packages/core/test/fixture/mcp.ts
-index 2ffc7a50d9..f1cfaef4c4 100644
+index 2ffc7a50..f1cfaef4 100644
 --- a/packages/core/test/fixture/mcp.ts
 +++ b/packages/core/test/fixture/mcp.ts
 @@ -19,6 +19,9 @@ export const emptyMcp = Mcp.Service.of({
@@ -792,7 +813,7 @@ index 2ffc7a50d9..f1cfaef4c4 100644
    prompt: () => Effect.undefined,
    resourceCatalog: () => Effect.succeed(Mcp.ResourceCatalog.make({ resources: [], templates: [] })),
 diff --git a/packages/core/test/mcp/fixture/server.ts b/packages/core/test/mcp/fixture/server.ts
-index 59a3aa2297..67ad1e5af5 100644
+index d3d6a748..0348af3d 100644
 --- a/packages/core/test/mcp/fixture/server.ts
 +++ b/packages/core/test/mcp/fixture/server.ts
 @@ -18,8 +18,8 @@ export interface Spec {
@@ -803,10 +824,10 @@ index 59a3aa2297..67ad1e5af5 100644
 -  readonly instructions?: false
 +  /** Sends no instructions, or returns dynamic instructions during initialization. */
 +  readonly instructions?: false | (() => string)
+   /** Offers an MCP App: `chart` shows the `ui://fixture/chart` view, and `refresh` is for that view alone. */
+   readonly apps?: boolean
  }
-
- export type Era = "modern" | "legacy"
-@@ -60,7 +60,9 @@ export function make(spec: Spec, state: State, changed: () => void) {
+@@ -68,7 +68,9 @@ export function make(spec: Spec, state: State, changed: () => void) {
    const server = new McpServer(
      { name: "fixture", title: "Fixture", version: "1.0.0" },
      {
@@ -818,10 +839,10 @@ index 59a3aa2297..67ad1e5af5 100644
          prompts: {},
          ...(spec.events ? { extensions: { "io.modelcontextprotocol/events": {} } } : {}),
 diff --git a/packages/core/test/mcp/harness.ts b/packages/core/test/mcp/harness.ts
-index 7bdcc6b568..11244de3f5 100644
+index 600e5f8d..d1c40282 100644
 --- a/packages/core/test/mcp/harness.ts
 +++ b/packages/core/test/mcp/harness.ts
-@@ -65,6 +65,7 @@ export const settledOf = (status: Mcp.Status) => {
+@@ -68,6 +68,7 @@ export const settledOf = (status: Mcp.Status) => {
      case "pending":
        return undefined
      case "connected":
@@ -830,10 +851,10 @@ index 7bdcc6b568..11244de3f5 100644
      case "failed":
      case "needs_auth":
 diff --git a/packages/core/test/mcp/tool.test.ts b/packages/core/test/mcp/tool.test.ts
-index 59284c8274..f380e057d3 100644
+index 9f5a200f..7e684e20 100644
 --- a/packages/core/test/mcp/tool.test.ts
 +++ b/packages/core/test/mcp/tool.test.ts
-@@ -7,7 +7,7 @@ import { Tool } from "@opencode/core/tool"
+@@ -8,7 +8,7 @@ import { Tool } from "@opencode/core/tool"
  import { McpTool } from "@opencode/core/tool/mcp"
  import { McpEventTools } from "@opencode/core/tool/plugin/mcp-events"
  import { McpResourceTools } from "@opencode/core/tool/plugin/mcp-resource"
@@ -842,7 +863,7 @@ index 59284c8274..f380e057d3 100644
  import { testEffect } from "../lib/effect"
  import { permissionLayer } from "../lib/permission"
  import { codeModeListings, executeTool, registerToolPlugin, toolIdentity } from "../lib/tool"
-@@ -254,4 +254,70 @@ describe("MCP tools", () => {
+@@ -263,4 +263,70 @@ describe("MCP tools", () => {
        ).toContain('MCP server "direct" is not connected or sends no events')
      }),
    )
@@ -914,7 +935,7 @@ index 59284c8274..f380e057d3 100644
 +  )
  })
 diff --git a/packages/schema/src/mcp.ts b/packages/schema/src/mcp.ts
-index 1da00e92a3..ad85f576e5 100644
+index dd17bbcc..a6edf16c 100644
 --- a/packages/schema/src/mcp.ts
 +++ b/packages/schema/src/mcp.ts
 @@ -25,12 +25,16 @@ export const Protocol = Schema.Literals(["legacy", "auto", "2026-07-28"]).annota
@@ -934,7 +955,7 @@ index 1da00e92a3..ad85f576e5 100644
    codemode: Schema.Boolean.pipe(optional).annotate({
      description: "Expose this server's tools through Code Mode. Defaults to true.",
    }),
-@@ -56,10 +60,14 @@ export class OAuthConfig extends Schema.Class<OAuthConfig>("Mcp.OAuthConfig")({
+@@ -56,6 +60,7 @@ export class OAuthConfig extends Schema.Class<OAuthConfig>("Mcp.OAuthConfig")({
 
  export class RemoteConfig extends Schema.Class<RemoteConfig>("Mcp.RemoteConfig")({
    type: Schema.Literal("remote"),
@@ -942,6 +963,9 @@ index 1da00e92a3..ad85f576e5 100644
    url: Schema.String,
    headers: Schema.Record(Schema.String, Schema.String).pipe(optional),
    oauth: Schema.Union([OAuthConfig, Schema.Literal(false)]).pipe(optional),
+@@ -64,6 +69,9 @@ export class RemoteConfig extends Schema.Class<RemoteConfig>("Mcp.RemoteConfig")
+       "ID of an entry in `identities` whose token is sent as `Authorization: Bearer <token>`, instead of the server's own OAuth. Requires the identities flag.",
+   }),
    disabled: Schema.Boolean.pipe(optional),
 +  lazy: Schema.Boolean.pipe(optional).annotate({
 +    description: "Connect on discovery or use; retain cached tool metadata while idle.",
@@ -949,7 +973,7 @@ index 1da00e92a3..ad85f576e5 100644
    codemode: Schema.Boolean.pipe(optional).annotate({
      description: "Expose this server's tools through Code Mode. Defaults to true.",
    }),
-@@ -80,6 +88,7 @@ const Connected = Schema.Struct({ status: Schema.Literal("connected") }).annotat
+@@ -84,6 +92,7 @@ const Connected = Schema.Struct({ status: Schema.Literal("connected") }).annotat
  const Pending = Schema.Struct({ status: Schema.Literal("pending") }).annotate({
    identifier: "Mcp.Status.Pending",
  })
@@ -957,7 +981,7 @@ index 1da00e92a3..ad85f576e5 100644
  const Disabled = Schema.Struct({ status: Schema.Literal("disabled") }).annotate({
    identifier: "Mcp.Status.Disabled",
  })
-@@ -91,7 +100,7 @@ const NeedsAuth = Schema.Struct({ status: Schema.Literal("needs_auth"), error: S
+@@ -95,7 +104,7 @@ const NeedsAuth = Schema.Struct({ status: Schema.Literal("needs_auth"), error: S
  })
 
  export type Status = typeof Status.Type
@@ -967,7 +991,7 @@ index 1da00e92a3..ad85f576e5 100644
  )
 
 diff --git a/packages/tui/src/component/dialog-mcp.tsx b/packages/tui/src/component/dialog-mcp.tsx
-index c40a7b28f5..a90981088d 100644
+index c40a7b28..a9098108 100644
 --- a/packages/tui/src/component/dialog-mcp.tsx
 +++ b/packages/tui/src/component/dialog-mcp.tsx
 @@ -24,6 +24,7 @@ function Status(props: { status: McpServer["status"]; loading: boolean }) {
@@ -991,7 +1015,7 @@ index c40a7b28f5..a90981088d 100644
        setLoading((prev) => {
          const next = new Set(prev)
 diff --git a/packages/tui/src/feature-plugins/sidebar/mcp.tsx b/packages/tui/src/feature-plugins/sidebar/mcp.tsx
-index 6018ff0ccb..8eaf17eb91 100644
+index 6018ff0c..8eaf17eb 100644
 --- a/packages/tui/src/feature-plugins/sidebar/mcp.tsx
 +++ b/packages/tui/src/feature-plugins/sidebar/mcp.tsx
 @@ -78,6 +78,7 @@ export function SidebarMcp(props: { context: Plugin.Context; sessionID: string }

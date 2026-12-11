@@ -1097,11 +1097,11 @@
     "opencode-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1796716687,
-        "narHash": "sha256-14JrD9+IXzdDbOnLGRgJ+32+i7vQvxkuHg8vmNtzEsw=",
+        "lastModified": 1796977477,
+        "narHash": "sha256-bEQPmWoNfwU8uH9E3+TqrcECVpOoZcWSR6jvEMRw4PQ=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "1c530063ebe836e167e665dc4bd6130e317d7e4f",
+        "rev": "bac819a0891b70489806cfc5abdec02e50895be2",
         "type": "github"
       },
       "original": {
