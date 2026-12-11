@@ -31,7 +31,7 @@ let
       "omarchy-backgrounds"
       "outlook-mcp"
       "pi-source"
-      "pilot-reviews"
+      "pilot"
       "tor-mcp"
       "trade-tariff-tools"
     ];

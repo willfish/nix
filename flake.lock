@@ -1203,16 +1203,16 @@
         "type": "github"
       }
     },
-    "pilot-reviews": {
+    "pilot": {
       "inputs": {
         "nixpkgs": "nixpkgs_7"
       },
       "locked": {
-        "lastModified": 1796729162,
-        "narHash": "sha256-bfJMu7gLcvvux8edIlKIULzEhuIlzK6OkCVuzaNlsoI=",
+        "lastModified": 1796982422,
+        "narHash": "sha256-k4BHfd/jHvZsbIXSUIpqh21gvPfqouV3u4F9S5vMOrI=",
         "ref": "main",
-        "rev": "e818b9905149107764f1951f6fe09cd6e2661839",
-        "revCount": 152,
+        "rev": "4a07a11585f161610d038ddd9585fd3be3e6003a",
+        "revCount": 153,
         "type": "git",
         "url": "ssh://git@github.com/willfish/pilot-reviews"
       },
@@ -1360,7 +1360,7 @@
         "pi-mcp-adapter-source": "pi-mcp-adapter-source",
         "pi-prompt-history-source": "pi-prompt-history-source",
         "pi-source": "pi-source",
-        "pilot-reviews": "pilot-reviews",
+        "pilot": "pilot",
         "pre-commit-hooks": "pre-commit-hooks_2",
         "slack-mcp-source": "slack-mcp-source",
         "sops-nix": "sops-nix",

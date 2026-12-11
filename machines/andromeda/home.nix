@@ -20,9 +20,9 @@
       sharedGpu = true;
     };
   };
-  services.pilot-reviews = {
+  services.pilot = {
     concurrency = 2;
-    environmentSettingsFile = "${config.home.homeDirectory}/.config/pilot-reviews/automatic-environments.json";
+    environmentSettingsFile = "${config.home.homeDirectory}/.config/pilot/automatic-environments.json";
   };
   home.packages = [
     pkgs.gimp

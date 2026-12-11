@@ -6,10 +6,10 @@
   ...
 }:
 {
-  services.pilot-reviews = {
+  services.pilot = {
     enable = true;
     # The bundled SSH client must understand the fleet's host-key algorithms.
-    package = inputs.pilot-reviews.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+    package = inputs.pilot.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
       inherit (pkgs) openssh;
     };
     piExecutable = "${pkgs.local.pi}/bin/pi";

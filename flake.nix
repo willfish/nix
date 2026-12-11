@@ -42,7 +42,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Keep the independently tested runtimes in these flakes.
-    pilot-reviews.url = "git+ssh://git@github.com/willfish/pilot-reviews?ref=main";
+    pilot.url = "git+ssh://git@github.com/willfish/pilot-reviews?ref=main";
     tor-mcp.url = "git+ssh://git@github.com/willfish/tor-mcp?ref=master";
     outlook-mcp = {
       url = "git+ssh://git@github.com/willfish/outlook-mcp?ref=master";
