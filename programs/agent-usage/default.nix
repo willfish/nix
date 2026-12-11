@@ -13,6 +13,7 @@ pkgs.stdenv.mkDerivation {
     yyjson
     curl
     glib
+    sqlite
   ];
   doCheck = false;
   postInstall = ''

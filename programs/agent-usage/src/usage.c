@@ -393,14 +393,14 @@ typedef struct {
   int64_t today;
   bool today_seen;
 } Model;
-typedef struct {
+struct Stats {
   Set sessions, today_sessions, days;
   Model *models;
   size_t model_count;
-  char today[11], dates[7][11];
+  char today[11], cutoff_30d[11], dates[7][11];
   int64_t recent[7];
-  int64_t prompts, today_prompts, today_tokens;
-} Stats;
+  int64_t prompts, today_prompts, today_tokens, tokens_30d, prompts_30d;
+};
 static void insert(Set *s, const char *key) {
   for (size_t i = 0; i < s->n; i++)
     if (!strcmp(s->items[i], key))
@@ -422,6 +422,10 @@ static void init_stats(Stats *s, double now) {
   local.tm_min = 0;
   local.tm_sec = 0;
   time_t civil = timegm(&local);
+  time_t cutoff = civil - 29 * 86400;
+  struct tm cdate;
+  gmtime_r(&cutoff, &cdate);
+  strftime(s->cutoff_30d, 11, "%Y-%m-%d", &cdate);
   for (int i = 0; i < 7; i++) {
     time_t day = civil - (6 - i) * 86400;
     struct tm date;
@@ -439,6 +443,10 @@ static void add_model(Stats *s, const char *day, const char *session,
   insert(&s->sessions, session);
   insert(&s->days, day);
   s->prompts = add(s->prompts, prompts);
+  if (strcmp(day, s->cutoff_30d) >= 0) {
+    s->tokens_30d = add(s->tokens_30d, total);
+    s->prompts_30d = add(s->prompts_30d, prompts);
+  }
   bool today = !strcmp(day, s->today);
   if (today) {
     insert(&s->today_sessions, session);
@@ -515,6 +523,25 @@ Val *empty_stats(Doc *d, double now) {
   init_stats(&s, now);
   return finish(d, &s);
 }
+Stats *stats_new(double now) {
+  Stats *s = allocate(sizeof *s);
+  memset(s, 0, sizeof *s);
+  init_stats(s, now);
+  return s;
+}
+void stats_add(Stats *s, const char *day, const char *session,
+               const char *model, int64_t tokens[4], int64_t prompts) {
+  add_model(s, day, session, model, tokens, prompts);
+}
+int64_t stats_tokens_30d(const Stats *s) { return s->tokens_30d; }
+int64_t stats_prompts_30d(const Stats *s) { return s->prompts_30d; }
+int64_t stats_today_tokens(const Stats *s) { return s->today_tokens; }
+int64_t stats_total_prompts(const Stats *s) { return s->prompts; }
+Val *stats_finish(Doc *d, Stats *s) {
+  Val *v = finish(d, s);
+  free(s);
+  return v;
+}
 static void walk(const char *root, const char *suffix,
                  void (*visit)(const char *, void *), void *ctx) {
   DIR *dir = opendir(root);
@@ -557,7 +584,7 @@ static char *parent_name(const char *path) {
   return out;
 }
 typedef struct {
-  Stats stats;
+  Stats *stats;
   double now;
   const char *provider;
 } Scan;
@@ -590,7 +617,7 @@ static void pi_file(const char *path, void *raw) {
         local_day(either(get(m, "timestamp"), get(event, "timestamp")),
                   ctx->now, day);
         add_model(
-            &ctx->stats, day, session,
+            ctx->stats, day, session,
             text(either(get(m, "model"), yyjson_mut_str(d, ctx->provider))),
             tokens, 1);
       }
@@ -601,11 +628,18 @@ static void pi_file(const char *path, void *raw) {
   free(line);
   fclose(f);
 }
-Val *scan_pi(Doc *d, const char *root, const char *provider, double now) {
-  Scan ctx = {.now = now, .provider = provider};
-  init_stats(&ctx.stats, now);
+void stats_scan_pi(Stats *s, const char *root, const char *provider,
+                   double now) {
+  if (!root || !*root)
+    return;
+  Scan ctx = {.stats = s, .now = now, .provider = provider};
   walk(root, ".jsonl", pi_file, &ctx);
-  return finish(d, &ctx.stats);
+}
+Val *scan_pi(Doc *d, const char *root, const char *provider, double now) {
+  Stats stats = {0};
+  init_stats(&stats, now);
+  stats_scan_pi(&stats, root, provider, now);
+  return finish(d, &stats);
 }
 static void opencode_file(const char *path, void *raw) {
   Scan *ctx = raw;
@@ -627,19 +661,20 @@ static void opencode_file(const char *path, void *raw) {
     char *fallback = parent_name(path);
     const char *session =
         text(either(get(m, "sessionID"), yyjson_mut_str(d, fallback)));
-    add_model(&ctx->stats, day, session, *model ? model : "opencode", tokens,
+    add_model(ctx->stats, day, session, *model ? model : "opencode", tokens,
               1);
     free(fallback);
   }
   yyjson_mut_doc_free(d);
 }
 Val *scan_opencode(Doc *d, const char *root, double now) {
-  Scan ctx = {.now = now};
-  init_stats(&ctx.stats, now);
+  Stats stats = {0};
+  init_stats(&stats, now);
+  Scan ctx = {.stats = &stats, .now = now};
   char *messages = join(root, "message");
   walk(messages, ".json", opencode_file, &ctx);
   free(messages);
-  return finish(d, &ctx.stats);
+  return finish(d, &stats);
 }
 static void split_grok(Val *u, int64_t tokens[4]) {
   tokens[2] = number(field(u, "cachedReadTokens", "cacheReadInputTokens"));
@@ -819,8 +854,9 @@ Val *waybar(Doc *d, Val *records) {
       append(&lines, percent);
     }
     if (!yyjson_mut_arr_size(limits)) {
-      const char *note =
-          text(either(get(item, "usageStatusText"), get(item, "authHelpText")));
+      const char *note = text(either(get(item, "usageStatusText"),
+                                     either(get(item, "authHelpText"),
+                                            get(item, "usageNoteText"))));
       if (*note) {
         append(&lines, " · ");
         append(&lines, note);

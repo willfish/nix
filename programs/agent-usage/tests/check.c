@@ -6,6 +6,7 @@
 #include <netinet/tcp.h>
 #include <openssl/ssl.h>
 #include <signal.h>
+#include <sqlite3.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -593,6 +594,14 @@ static void waybar(void) {
                 "\"value\":[{\"id\":\"c\",\"limits\":[],\"authHelpText\":\"Login\"},null,{}]", NULL, 10);
   expect(is_str(jget(yyjson_doc_get_root(doc), "tooltip"), "Agents\nc \xc2\xb7 Login"), "login tip");
   yyjson_doc_free(doc);
+  doc = call_op("waybar",
+                "\"value\":[{\"id\":\"google-ultra\",\"name\":\"Google AI\",\"tierLabel\":\"Ultra\","
+                "\"limits\":[],\"usageNoteText\":\"1.50M tokens (30d) \xc2\xb7 No quota meter\"}]",
+                NULL, 10);
+  expect(is_str(jget(yyjson_doc_get_root(doc), "tooltip"),
+                "Agents\nGoogle AI \xc2\xb7 Ultra \xc2\xb7 1.50M tokens (30d) \xc2\xb7 No quota meter"),
+         "usageNoteText fallback in waybar tooltip");
+  yyjson_doc_free(doc);
 }
 static void legacy_credentials(void) {
   check_begin("legacy credential helpers retain login order, profile fields, tiers and Go-key preference");
@@ -730,6 +739,31 @@ static void installed(void) {
     expect(help.status == 0 && help.out_len == 0 && help.err_len == strlen(expected) &&
                !memcmp(help.err, expected, help.err_len),
            "help");
+    proc_free(&help);
+    free(target);
+    free(bin);
+  }
+  {
+    char *target = check_join(bin_dir, "omarchy-agent-usage-google-ultra");
+    char *bin = check_join(aliases, "omarchy-agent-usage-google-ultra");
+    expect(symlink(target, bin) == 0, "google-ultra command symlink");
+    const char *args[] = {bin, "--force", "--limits-only", NULL};
+    Proc proc = check_run(bin, args, NULL, 0, box.env, 15);
+    expect(proc.exited && proc.status == 0 && proc.err_len == 0, "google-ultra run");
+    yyjson_doc *doc = parse_json(proc.out, proc.out_len);
+    yyjson_val *record = doc ? yyjson_doc_get_root(doc) : NULL;
+    expect(is_str(jget(record, "id"), "google-ultra"), "google-ultra id");
+    expect(is_str(jget(record, "tierLabel"), "Ultra"), "google-ultra tier");
+    expect(yyjson_is_true(jget(record, "hasLocalStats")), "google-ultra local stats");
+    expect(is_str(jget(record, "usageStatusText"), ""), "google-ultra empty status");
+    yyjson_doc_free(doc);
+    proc_free(&proc);
+    const char *help_args[] = {bin, "--help", NULL};
+    Proc help = check_run(bin, help_args, NULL, 0, box.env, 10);
+    const char *expected = "usage: omarchy-agent-usage-google-ultra [--force] [--limits-only]\n";
+    expect(help.status == 0 && help.out_len == 0 && help.err_len == strlen(expected) &&
+               !memcmp(help.err, expected, help.err_len),
+           "google-ultra help");
     proc_free(&help);
     free(target);
     free(bin);
@@ -938,6 +972,93 @@ static void antigravity_cli(void) {
     expect(yyjson_arr_size(jget(record, "limits")) == 0 && !jget(record, "limitsFetchedAt"), "failed reports never become measured zero");
     yyjson_doc_free(doc);
   }
+}
+static void google_ultra_usage(void) {
+  check_begin("Google AI Ultra aggregates OpenCode SQLite and Pi sessions read-only without fabricating limits");
+  Box box = make_box("");
+  char *missing = check_join(box.root, "missing.db");
+  char *empty_pi = check_join(box.root, "no-pi");
+  char args[2048];
+  snprintf(args, sizeof args, "\"db\":\"%s\",\"pi\":\"%s\"", missing, empty_pi);
+  yyjson_doc *doc = call_op("google_ultra_collect", args, NULL, 10);
+  yyjson_val *root = yyjson_doc_get_root(doc), *record = jget(root, "record");
+  expect(yyjson_arr_size(jget(root, "requests")) == 0, "no network requests");
+  expect(is_str(jget(record, "id"), "google-ultra"), "id");
+  expect(is_str(jget(record, "name"), "Google AI"), "name");
+  expect(is_str(jget(record, "tierLabel"), "Ultra"), "tier");
+  expect(yyjson_arr_size(jget(record, "limits")) == 0, "no fabricated quota limits");
+  expect(yyjson_is_true(jget(record, "hasLocalStats")), "local stats enabled");
+  expect(is_str(jget(record, "usageNoteText"), "No quota meter \xc2\xb7 No local usage yet"), "empty note");
+  yyjson_doc_free(doc);
+  free(missing);
+  free(empty_pi);
+
+  char *db_path = check_join(box.root, "opencode.db");
+  sqlite3 *db = NULL;
+  expect(sqlite3_open(db_path, &db) == SQLITE_OK, "create test db");
+  const char *schema =
+      "CREATE TABLE session_v2 (id TEXT PRIMARY KEY, fork_session_id TEXT, time_created INTEGER NOT NULL);"
+      "CREATE TABLE session_message (id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL, time_created INTEGER NOT NULL, data TEXT NOT NULL);";
+  expect(sqlite3_exec(db, schema, NULL, NULL, NULL) == SQLITE_OK, "create tables");
+  // Fixture now = 1790683200 (2026-09-29T12:00:00Z) -> 1790683200000 ms.
+  const char *seed =
+      "INSERT INTO session_v2 VALUES ('ses_a', NULL, 1790680000000);"
+      "INSERT INTO session_v2 VALUES ('ses_fork', 'ses_a', 1790682000000);"
+      "INSERT INTO session_v2 VALUES ('ses_old', NULL, 1785000000000);"
+      // Today: 100000 + 2000 + 3000 + 895000 = 1,000,000 tokens
+      "INSERT INTO session_message VALUES ('m1', 'ses_a', 'assistant', 1790683000000,"
+      " '{\"model\":{\"providerID\":\"google-ai-plan\",\"id\":\"gemini-4-neon\"},"
+      "\"tokens\":{\"input\":100000,\"output\":2000,\"reasoning\":3000,\"cache\":{\"read\":895000,\"write\":0}}}');"
+      // Forked session inherited message before fork time: must be ignored
+      "INSERT INTO session_message VALUES ('m2', 'ses_fork', 'assistant', 1790681000000,"
+      " '{\"model\":{\"providerID\":\"google-ai-plan\",\"id\":\"gemini-4-neon\"},"
+      "\"tokens\":{\"input\":999999,\"output\":0,\"reasoning\":0,\"cache\":{\"read\":0,\"write\":0}}}');"
+      // Forked session own message after fork time: 200,000 tokens today
+      "INSERT INTO session_message VALUES ('m3', 'ses_fork', 'assistant', 1790683100000,"
+      " '{\"model\":{\"providerID\":\"google-ai-plan\",\"id\":\"gemini-4-hydrogen\"},"
+      "\"tokens\":{\"input\":150000,\"output\":50000,\"reasoning\":0,\"cache\":{\"read\":0,\"write\":0}}}');"
+      // Other provider + user message: must be ignored
+      "INSERT INTO session_message VALUES ('m4', 'ses_a', 'assistant', 1790683050000,"
+      " '{\"model\":{\"providerID\":\"openai\",\"id\":\"gpt-6.2-sol\"},\"tokens\":{\"input\":500000}}');"
+      "INSERT INTO session_message VALUES ('m5', 'ses_a', 'user', 1790683060000,"
+      " '{\"model\":{\"providerID\":\"google-ai-plan\",\"id\":\"gemini-4-neon\"},\"tokens\":{\"input\":500000}}');"
+      // Older than 30 days: counted in totalPrompts/modelUsage, not in 30d note
+      "INSERT INTO session_message VALUES ('m6', 'ses_old', 'assistant', 1785000000000,"
+      " '{\"model\":{\"providerID\":\"google-ai-plan\",\"id\":\"gemini-4-carbon\"},"
+      "\"tokens\":{\"input\":500000,\"output\":0,\"reasoning\":0,\"cache\":{\"read\":0,\"write\":0}}}');";
+  expect(sqlite3_exec(db, seed, NULL, NULL, NULL) == SQLITE_OK, "seed rows");
+  sqlite3_close(db);
+
+  char *pi_sessions = check_join(box.agent, "sessions");
+  mkdir(pi_sessions, 0700);
+  char *pi_log = check_join(pi_sessions, "pi-ultra.jsonl");
+  // 5 days earlier (within 30d, not today): 300,000 tokens
+  save_json(pi_log,
+            "{\"timestamp\":1790251200000,\"message\":{\"role\":\"assistant\","
+            "\"provider\":\"google-ai-plan\",\"model\":\"gemini-4-neon\","
+            "\"usage\":{\"input\":250000,\"output\":50000,\"reasoning\":0,\"cacheRead\":0,\"cacheWrite\":0}}}\n");
+  free(pi_log);
+
+  snprintf(args, sizeof args, "\"db\":\"%s\",\"pi\":\"%s\"", db_path, pi_sessions);
+  doc = call_op("google_ultra_collect", args, NULL, 10);
+  root = yyjson_doc_get_root(doc);
+  record = jget(root, "record");
+  expect(is_num(jget(record, "todayTotalTokens"), 1200000), "today tokens from OpenCode");
+  expect(is_num(jget(record, "todayPrompts"), 2), "today prompts excluding fork ancestor");
+  expect(is_num(jget(record, "todaySessions"), 2), "today sessions");
+  expect(is_num(jget(record, "totalPrompts"), 4), "all-time prompts across OpenCode + Pi");
+  expect(is_num(jget(record, "totalSessions"), 4), "distinct sessions across OpenCode + Pi");
+  expect(is_str(jget(record, "usageNoteText"),
+                "1.50M tokens (30d) \xc2\xb7 1.20M today \xc2\xb7 No quota meter"),
+         "30d and today note");
+  yyjson_val *neon = jget(jget(record, "modelUsage"), "gemini-4-neon");
+  expect(is_num(jget(neon, "inputTokens"), 350000), "merged neon input");
+  expect(is_num(jget(neon, "outputTokens"), 55000), "merged neon output + reasoning");
+  expect(is_num(jget(neon, "cacheReadInputTokens"), 895000), "neon cache read");
+  yyjson_doc_free(doc);
+  free(pi_sessions);
+  free(db_path);
+  free_box(&box);
 }
 static void fresh_oauth(void) {
   check_begin("fresh OAuth credentials use fixed usage URLs and required account/JWT headers without refresh");
@@ -1598,6 +1719,7 @@ int main(void) {
   claude_errors();
   antigravity_windows();
   antigravity_cli();
+  google_ultra_usage();
   fresh_oauth();
   persist_refresh();
   failed_save();

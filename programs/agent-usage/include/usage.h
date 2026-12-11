@@ -55,6 +55,17 @@ void local_day(Val *v, double now, char out[11]);
 const char *iso_timestamp(Doc *d, Val *v);
 const char *iso_time(Doc *d, double seconds, bool z);
 Val *empty_stats(Doc *d, double now);
+typedef struct Stats Stats;
+Stats *stats_new(double now);
+void stats_add(Stats *s, const char *day, const char *session,
+               const char *model, int64_t tokens[4], int64_t prompts);
+void stats_scan_pi(Stats *s, const char *root, const char *provider,
+                   double now);
+int64_t stats_tokens_30d(const Stats *s);
+int64_t stats_prompts_30d(const Stats *s);
+int64_t stats_today_tokens(const Stats *s);
+int64_t stats_total_prompts(const Stats *s);
+Val *stats_finish(Doc *d, Stats *s);
 Val *scan_pi(Doc *d, const char *root, const char *provider, double now);
 Val *scan_grok(Doc *d, const char *root, double now);
 Val *scan_opencode(Doc *d, const char *root, double now);
@@ -66,6 +77,9 @@ Allowance parse_copilot(Doc *d, Val *payload);
 Allowance parse_antigravity(Doc *d, Val *payload);
 Val *antigravity_record(Doc *d, Context *ctx, Val *payload);
 Val *collect_antigravity(Doc *d, Context *ctx);
+Val *google_ultra_record(Doc *d, Context *ctx, const char *db_path,
+                         const char *pi_sessions);
+Val *collect_google_ultra(Doc *d, Context *ctx);
 Val *collect_copilot(Doc *d, Context *ctx);
 Val *collect_claude(Doc *d, Context *ctx);
 const char *grok_tier(Doc *d, Val *claims);

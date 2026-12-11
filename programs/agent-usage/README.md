@@ -1,8 +1,8 @@
 # Agent usage helpers
 
 C replacements for `hypr-agent-status` and
-`omarchy-agent-usage-{claude,codex,grok,opencode,copilot,antigravity}`, built with Meson, yyjson, libcurl
-and GLib. The updater's `--force` and `--limits-only` flags remain accepted.
+`omarchy-agent-usage-{claude,codex,grok,opencode,copilot,antigravity,google-ultra}`, built with Meson, yyjson, libcurl,
+SQLite and GLib. The updater's `--force` and `--limits-only` flags remain accepted.
 
 Collectors read Pi assistant usage under `${PI_AGENT_DIR:-$HOME/.pi/agent}/sessions`
 and emit the pinned Omarchy panel's schema-version-1 records. Message content is
@@ -43,12 +43,21 @@ remain unavailable, never zero; token totals, credit spend and plan labels are n
 inferred. The CLI package is pinned to Google's published checksum and disables
 self-updates; normal interactive `agy` retains its own settings and permissions.
 
+Google AI Ultra (`google-ultra`) tracks local token, prompt and session usage for
+the third-party coding agent pilot (`google-ai-plan`), whose monthly allowance is
+separate from Google Antigravity and currently exposes no quota API. It opens
+OpenCode's SQLite store (`${OPENCODE_DB:-${XDG_DATA_HOME:-$HOME/.local/share}/opencode/opencode.db}`)
+read-only (`PRAGMA query_only = ON`) and merges matching Pi session logs under
+`${PI_AGENT_DIR:-$HOME/.pi/agent}/sessions`, without reading OAuth credentials or
+calling Google endpoints. Limits remain empty (no inferred percentage); the panel
+shows a rolling 30-day and daily token summary line alongside local stats.
+
 Provider URLs are fixed, authenticated requests never follow redirects, TLS checks
 both certificate trust and hostname, and probes retain a 15-second connection/idle
 timeout without imposing a whole-response deadline. `SSL_CERT_FILE` selects the CA bundle; Nix supplies its
 public certificate store by default.
 
-`nix build .#agent-usage` compiles all seven commands without running fixtures.
+`nix build .#agent-usage` compiles all eight commands without running fixtures.
 For manual migration verification, configure Meson with
 `-Dfixtures=true --buildtype=debugoptimized`, then
 run that build's `usage-checks` executable. The fixture executable is not installed. Fixtures never

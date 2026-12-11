@@ -33,6 +33,7 @@ let
       chmod -R u+w "$out/shell/plugins/agents"
       cp ${agents}/grok.svg ${agents}/grok-light.svg ${agents}/opencode.svg ${agents}/opencode-light.svg \
         ${agents}/copilot.svg ${agents}/copilot-light.svg ${agents}/antigravity.svg \
+        ${agents}/google-ultra.svg ${agents}/google-ultra-light.svg \
         "$out/shell/plugins/agents/assets/"
       cp "$out/shell/plugins/agents/assets/antigravity.svg" \
         "$out/shell/plugins/agents/assets/antigravity-light.svg"
@@ -132,7 +133,7 @@ let
         mkdir -p "$out/bin" "$out/libexec" "$out/default"
         # The shell resolves its translation catalogs through OMARCHY_PATH too.
         cp -r ${source}/default/i18n "$out/default/"
-        for name in claude codex grok opencode copilot antigravity; do
+        for name in claude codex grok opencode copilot antigravity google-ultra; do
           ln -s ${agentUsage}/bin/omarchy-agent-usage-"$name" "$out/bin/omarchy-agent-usage-$name"
         done
         install -m755 ${source}/bin/omarchy-agent-usage-update "$out/libexec/omarchy-agent-usage-update"
@@ -203,6 +204,7 @@ let
               opencode.enabled = true;
               copilot.enabled = true;
               antigravity.enabled = true;
+              "google-ultra".enabled = true;
             };
             refreshIntervalSec = 900;
             syncMode = "Off";

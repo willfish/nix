@@ -95,14 +95,19 @@ int main(int argc, char **argv) {
     out = waybar(d, v);
   else if (!strcmp(op, "jwt"))
     out = jwt_claims(d, text(v));
-  else if (!strcmp(op, "collect") || !strcmp(op, "antigravity_collect")) {
+  else if (!strcmp(op, "collect") || !strcmp(op, "antigravity_collect") ||
+           !strcmp(op, "google_ultra_collect")) {
     requests = yyjson_mut_arr(d);
     responses = get(args, "replies");
     Context ctx = {.now = now, .transport = fake};
     out = yyjson_mut_obj(d);
-    put(d, out, "record", !strcmp(op, "antigravity_collect")
-                              ? antigravity_record(d, &ctx, v)
-                              : collect(d, &ctx, text(get(args, "id"))));
+    put(d, out, "record",
+        !strcmp(op, "antigravity_collect")
+            ? antigravity_record(d, &ctx, v)
+        : !strcmp(op, "google_ultra_collect")
+            ? google_ultra_record(d, &ctx, text(get(args, "db")),
+                                  text(get(args, "pi")))
+            : collect(d, &ctx, text(get(args, "id"))));
     put(d, out, "requests", requests);
   } else if (!strcmp(op, "probe")) {
     Reply reply = http_request(

@@ -526,6 +526,8 @@ Val *collect_claude(Doc *d, Context *ctx) {
 Val *collect(Doc *d, Context *ctx, const char *id) {
   if (!strcmp(id, "antigravity"))
     return collect_antigravity(d, ctx);
+  if (!strcmp(id, "google-ultra"))
+    return collect_google_ultra(d, ctx);
   if (!strcmp(id, "claude"))
     return collect_claude(d, ctx);
   if (!strcmp(id, "copilot"))
