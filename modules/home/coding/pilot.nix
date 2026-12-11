@@ -15,6 +15,8 @@
     piExecutable = "${pkgs.local.pi}/bin/pi";
     environmentSettingsFile = lib.mkDefault null;
     sshAuthSock = "${config.home.homeDirectory}/.config/herdr/herdr.sock.agent";
+    hubUrl = "http://terminus:7421";
+    tokenFile = config.sops.secrets.PILOT_TOKEN.path;
     # Enabled by default; the operator's saved off switch survives restart.
     autoStart = true;
     autoPublish = true;

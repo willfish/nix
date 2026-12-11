@@ -189,6 +189,20 @@ in
         StartupWMClass=brave-terminus
       '';
     };
+    "applications/pilot.desktop" = {
+      force = config.desktop.replaceManagedFiles;
+      text = ''
+        [Desktop Entry]
+        Type=Application
+        Name=Pilot
+        Comment=Open the Pilot coordination hub (Board, Inbox, Reviews)
+        Exec=brave --app=http://terminus:7421/board
+        Icon=switchboard
+        Terminal=false
+        Categories=Network;Utility;
+        StartupWMClass=brave-terminus-pilot
+      '';
+    };
   }
   // builtins.listToAttrs (
     map (app: {

@@ -79,6 +79,22 @@ in
     requires = [ "sops-install-secrets.service" ];
   };
 
+  services.pilot-hub = {
+    enable = true;
+    profile = "board_only";
+    listenAddress = "0.0.0.0";
+    port = 7421;
+    operatorAccess = "tailnet";
+    operatorInterface = "tailscale0";
+    instanceName = "terminus";
+    tokenFile = config.sops.secrets.PILOT_TOKEN.path;
+  };
+
+  systemd.services.pilot-hub = lib.mkIf config.sops.useSystemdActivation {
+    after = [ "sops-install-secrets.service" ];
+    requires = [ "sops-install-secrets.service" ];
+  };
+
   # Binary cache of this host's store. Bound to loopback and fronted by Caddy
   # over PQ TLS 1.3 (X25519MLKEM768) on the tailnet. Priority 30 beats
   # cache.nixos.org (40). Populated by the post-build-hook on every NixOS host

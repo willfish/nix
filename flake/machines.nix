@@ -9,6 +9,7 @@ let
     nix-config
     sops-nix
     agent-bus
+    pilot
     ;
   inherit (inputs.nixpkgs) lib;
   linux = "x86_64-linux";
@@ -163,6 +164,7 @@ in
         specialArgs.immichPkgs = inputs.nixpkgs-unstable.legacyPackages.${linux};
         modules = linuxModules ++ [
           agent-bus.nixosModules.default
+          pilot.nixosModules.hub
           ../machines/terminus/system.nix
         ];
       };
