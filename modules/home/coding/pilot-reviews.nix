@@ -13,9 +13,6 @@
       inherit (pkgs) openssh;
     };
     piExecutable = "${pkgs.local.pi}/bin/pi";
-    piProviderExtensions = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-      "${pkgs.local.pi-agy-acp}/index.ts"
-    ];
     environmentSettingsFile = lib.mkDefault null;
     sshAuthSock = "${config.home.homeDirectory}/.config/herdr/herdr.sock.agent";
     # Enabled by default; the operator's saved off switch survives restart.

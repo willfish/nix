@@ -158,21 +158,6 @@ report_package brave-search-mcp-server \
   "$(npm_latest '@brave%2fbrave-search-mcp-server')" \
   npm:@brave/brave-search-mcp-server
 
-report_package opencode-agy-acp \
-  "$(nix_first_match "$flake_dir/packages/opencode/agy-acp.nix" '^[[:space:]]*version = "([^"]+)";.*')" \
-  "$(npm_latest 'agy-acp-opencode-provider')" \
-  npm:agy-acp-opencode-provider
-
-report_package pi-agy-acp \
-  "$(nix_first_match "$flake_dir/packages/pi/agy-acp.nix" '^[[:space:]]*version = "([^"]+)";.*')" \
-  "$(npm_latest 'pi-agy-acp')" \
-  npm:pi-agy-acp
-
-report_package agy-acp-ai-sdk-provider \
-  "$(nix_first_match "$flake_dir/packages/opencode/agy-acp.nix" '.*@ai-sdk/provider/-/provider-([0-9.]+)\.tgz.*')" \
-  "$(npm_latest '@ai-sdk%2fprovider')" \
-  npm:@ai-sdk/provider
-
 report_package telegram-mcp-telethon \
   "$(nix_first_match "$flake_dir/packages/mcp/telegram-mcp.nix" '^[[:space:]]*version = "([0-9.]+)";.*')" \
   "$(pypi_latest 'telethon')" \
