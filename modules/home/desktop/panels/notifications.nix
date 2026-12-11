@@ -250,6 +250,12 @@ let
     ];
     text = ''
       action=''${1:-panel}
+      if [[ $action == status ]]; then
+        raw=$(quickshell ipc --path ${bundle}/shell call notifications-host status 2>/dev/null || true)
+        [[ -n $raw ]] || exit 1
+        printf '%s\n' "$raw" | jq -ce 'fromjson? // . | select(type == "object" and (.dnd | type == "boolean"))'
+        exit $?
+      fi
       systemctl --user is-active --quiet hyprland-session.target || {
         echo 'Notifications require an active Hyprland session.' >&2
         exit 1
@@ -291,7 +297,7 @@ let
                 "''${anchor[@]}"
               ;;
             *)
-              echo 'Usage: hypr-notifications [panel|dnd|act|dismiss-one|dismiss-all|replay|keyboard]' >&2
+              echo 'Usage: hypr-notifications [panel|status|dnd|act|dismiss-one|dismiss-all|replay|keyboard]' >&2
               exit 2
               ;;
           esac
