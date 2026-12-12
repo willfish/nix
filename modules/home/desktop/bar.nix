@@ -55,6 +55,33 @@ let
         '{text:$text, class:$class, tooltip:$tooltip}'
     '';
   };
+  pilotStatus = pkgs.writeShellApplication {
+    name = "hypr-pilot-status";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.procps
+    ];
+    text = ''
+      file="''${XDG_RUNTIME_DIR:-}/pilot/waybar.json"
+      if [ -r "$file" ] && pgrep -u "$(id -u)" -x pilot-notifier >/dev/null 2>&1; then
+        cat "$file"
+      else
+        printf '%s\n' '{"text":"󰅛","tooltip":"Pilot · offline (notifier not running)","class":"offline"}'
+      fi
+    '';
+  };
+  pilotHubUrl =
+    let
+      url = (config.services.pilot or { }).hubUrl or null;
+    in
+    if url != null && url != "" then url else "http://terminus:7420";
+  pilotHost = builtins.head (
+    lib.splitString ":" (
+      builtins.head (
+        lib.splitString "/" (lib.removePrefix "http://" (lib.removePrefix "https://" pilotHubUrl))
+      )
+    )
+  );
   waybarStyle = ''
     @import url("file://${hyprTheme.file "waybar.css"}");
 
@@ -97,13 +124,22 @@ let
     }
 
     #battery.critical:not(.charging), #pulseaudio.muted, #custom-recording,
-    #custom-notifications.quiet, #custom-agents.alarm, #custom-herdr.blocked {
+    #custom-notifications.quiet, #custom-agents.alarm, #custom-herdr.blocked,
+    #custom-pilot.urgent {
       color: @red;
     }
 
     #custom-arxiv.unseen, #custom-notifications.unread, #custom-nightlight.active,
     #custom-herdr.done {
       color: @accent;
+    }
+
+    #custom-pilot.action {
+      color: @yellow;
+    }
+
+    #custom-pilot.idle, #custom-pilot.offline {
+      color: @muted;
     }
 
     #custom-herdr.working {
@@ -166,6 +202,16 @@ in
           tooltip-format = "Applications · right-click Files";
           on-click = settings.bar.commands.launcher;
           on-click-right = settings.bar.commands.files;
+        };
+        "custom/pilot" = {
+          exec = "${pilotStatus}/bin/hypr-pilot-status";
+          return-type = "json";
+          format = "{}";
+          interval = 15;
+          signal = 12;
+          tooltip = true;
+          on-click = "hypr-open 'brave-${pilotHost}*' brave --app=${pilotHubUrl}/inbox";
+          on-click-right = "pilot-menu";
         };
         "custom/agents" = {
           exec = "${agentStatus}/bin/hypr-agent-status";

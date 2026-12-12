@@ -121,6 +121,7 @@ rec {
     };
     modulesLeft = [
       "custom/launcher"
+      "custom/pilot"
       "custom/agents"
       "custom/herdr"
       "custom/recording"
