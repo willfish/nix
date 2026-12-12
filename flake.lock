@@ -644,11 +644,11 @@
     },
     "nix-config": {
       "locked": {
-        "lastModified": 1797007412,
-        "narHash": "sha256-Har3drKbz4ZjoTkFEMITZ5gt5KHNpnhjKDs/0XksovM=",
+        "lastModified": 1797070263,
+        "narHash": "sha256-80ohiBhcwzMGsxFgEUUKdgoAgp7mphg9DguT3F+Xd7g=",
         "ref": "refs/heads/master",
-        "rev": "666b321abeea80260ccd2a7c97e0f6e0e16da382",
-        "revCount": 6,
+        "rev": "d163035c87c9a36963ff46d686c9728ef8440965",
+        "revCount": 7,
         "type": "git",
         "url": "ssh://git@github.com/willfish/nix-config.git"
       },
@@ -1208,11 +1208,11 @@
         "nixpkgs": "nixpkgs_7"
       },
       "locked": {
-        "lastModified": 1797068876,
-        "narHash": "sha256-ehP3TiT8RIv+3z6kQsW44HqxweUF/mfdKzMUYE21Jg0=",
+        "lastModified": 1797070235,
+        "narHash": "sha256-LB/0QyKx6k6vAOYoelrSr/Nh2ZS8exFLJGwoNAPswpE=",
         "ref": "main",
-        "rev": "0609abb19f2f6b00505718bf3ccb64a4bcf22185",
-        "revCount": 159,
+        "rev": "81364c4b18a99de4556e6ebda017b66b6524c2f3",
+        "revCount": 160,
         "type": "git",
         "url": "ssh://git@github.com/willfish/pilot-reviews"
       },

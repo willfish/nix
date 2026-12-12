@@ -88,6 +88,14 @@ in
     operatorInterface = "tailscale0";
     instanceName = "terminus";
     tokenFile = config.sops.secrets.PILOT_TOKEN.path;
+    triage = {
+      enable = true;
+      provider = "relay";
+      endpoint = "http://relay.fritz.box:8081";
+      model = "inkling-2-mini";
+      reasoningEffort = "low";
+      apiKeyFile = config.sops.secrets.LOCAL_LLM_RELAY_API_KEY.path;
+    };
   };
 
   systemd.services.pilot-hub = lib.mkIf config.sops.useSystemdActivation {
