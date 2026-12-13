@@ -96,6 +96,24 @@ in
       reasoningEffort = "low";
       apiKeyFile = config.sops.secrets.LOCAL_LLM_RELAY_API_KEY.path;
     };
+    sources = {
+      gmail = {
+        enable = true;
+        account = "personal";
+        selfEmail = "william.michael.fish@gmail.com";
+        credentialFile = config.sops.secrets.GMAIL_APP_PASSWORD.path;
+        intervalSec = 120;
+      };
+      slack = {
+        enable = true;
+        account = "trade-tariff";
+        workspaceName = "Trade Tariff";
+        credentialFile = config.sops.secrets.SLACK_XOXC.path;
+        cookieDFile = config.sops.secrets.SLACK_COOKIE_D.path;
+        teamIdFile = config.sops.secrets.SLACK_TEAM_ID.path;
+        intervalSec = 60;
+      };
+    };
   };
 
   systemd.services.pilot-hub = lib.mkIf config.sops.useSystemdActivation {

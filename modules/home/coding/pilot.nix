@@ -17,6 +17,15 @@
     sshAuthSock = "${config.home.homeDirectory}/.config/herdr/herdr.sock.agent";
     hubUrl = "http://terminus:7421";
     tokenFile = config.sops.secrets.PILOT_TOKEN.path;
+    scout = {
+      enable = true;
+      intervalSec = 60;
+      reposRoot = "${config.home.homeDirectory}/Repositories";
+      endpoint = "http://relay.fritz.box:8081";
+      model = "inkling-2-mini";
+      reasoningEffort = "low";
+      apiKeyFile = config.sops.secrets.LOCAL_LLM_RELAY_API_KEY.path;
+    };
     # Enabled by default; the operator's saved off switch survives restart.
     autoStart = true;
     autoPublish = true;
