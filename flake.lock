@@ -1208,11 +1208,11 @@
         "nixpkgs": "nixpkgs_7"
       },
       "locked": {
-        "lastModified": 1797182074,
-        "narHash": "sha256-daOkXdoKj3fdXV5rpifzAgntGzeOgdwxumc8q2GKSyM=",
+        "lastModified": 1797259021,
+        "narHash": "sha256-7SGMBLZZK+53GobvLE5fwLB2iVlyU5Gkgqd2IzbggRg=",
         "ref": "main",
-        "rev": "b866e2828feadfd3ea5ad5c4bf01fc2cd5f8f998",
-        "revCount": 166,
+        "rev": "5111ebd8c57f9c69ef03fcb01cb224c80bde165a",
+        "revCount": 167,
         "type": "git",
         "url": "ssh://git@github.com/willfish/pilot-reviews"
       },
