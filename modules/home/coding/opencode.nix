@@ -134,7 +134,7 @@ in
   options.coding.opencode = {
     defaultModel = lib.mkOption {
       type = lib.types.str;
-      default = "openai/gpt-6.2-sol";
+      default = "google-ai-plan/gemini-4-neon";
       description = "Default OpenCode model in provider/model format.";
     };
     wrapperInit = lib.mkOption {
