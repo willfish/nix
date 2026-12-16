@@ -9,6 +9,7 @@
   panelExtras,
   panelCommunity,
   hyprNotifications,
+  hyprCameraBg,
   ...
 }:
 let
@@ -28,6 +29,11 @@ let
     + panelArxiv.install
     + panelEmojis.install
     + panelCommunity.install
+    + ''
+      mkdir -p "$out/shell/plugins/camera-bg"
+      cp ${../../../../home/config/hyprland/camera-background/Panel.qml} "$out/shell/plugins/camera-bg/Panel.qml"
+      printf '%s\n' 'module CameraBgPanel' 'Panel 1.0 Panel.qml' > "$out/shell/plugins/camera-bg/qmldir"
+    ''
     + ''
       cp -r ${source}/shell/plugins/agents "$out/shell/plugins/"
       chmod -R u+w "$out/shell/plugins/agents"
@@ -177,6 +183,7 @@ let
       agentCollectors
       pkgs.findutils
       quickshell
+      hyprCameraBg
     ])
     ++ panelControls.audioPackages
     ++ panelExtras.runtimeInputs

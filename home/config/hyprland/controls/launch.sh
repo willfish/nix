@@ -2,9 +2,9 @@
 panel=${1:-}
 action=${2:-open}
 case "$panel" in
-audio | bluetooth | network | tailscale | power | monitor | elsewhen | calendar | weather | agents | arxiv | herdr | stats | webcam | github | reminders) ;;
+audio | bluetooth | network | tailscale | power | monitor | elsewhen | calendar | weather | agents | arxiv | herdr | stats | webcam | camera-bg | github | reminders) ;;
 *)
-  echo 'Usage: hypr-controls audio|bluetooth|network|tailscale|power|monitor|elsewhen|calendar|weather|agents|arxiv|herdr|stats|webcam|github|reminders [toggle|show|refresh|next]' >&2
+  echo 'Usage: hypr-controls audio|bluetooth|network|tailscale|power|monitor|elsewhen|calendar|weather|agents|arxiv|herdr|stats|webcam|camera-bg|github|reminders [toggle|show|refresh|next]' >&2
   exit 2
   ;;
 esac

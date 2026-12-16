@@ -27,6 +27,7 @@ import "plugins/emojis" as BetterEmojis
 import "plugins/herdr" as HerdrPanel
 import "plugins/omastats" as OmaStats
 import "plugins/webcam" as WebcamControls
+import "plugins/camera-bg" as CameraBgPanel
 import "plugins/github" as GithubPanel
 
 // Only a host adapter. The panel implementations and shared UI are upstream.
@@ -48,6 +49,7 @@ ShellRoot {
     herdr: herdr,
     stats: stats,
     webcam: webcam,
+    "camera-bg": cameraBg,
     github: github
   })
   property var agentSettings: JSON.parse(Quickshell.env("HYPR_AGENTS_SETTINGS") || "{}")
@@ -203,6 +205,7 @@ ShellRoot {
     HerdrPanel.Panel { id: herdr; bar: barApi }
     OmaStats.OmaStatsWidget { id: stats; bar: barApi }
     WebcamControls.Panel { id: webcam; bar: barApi }
+    CameraBgPanel.Panel { id: cameraBg; bar: barApi }
     GithubPanel.Panel { id: github; bar: barApi }
 
     Item {

@@ -5,6 +5,7 @@
 
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hyprland"
 state_file="$config_dir/camera-background"
+settings_file="$config_dir/camera-background.json"
 backgrounds_dir="${HYPR_CAMERA_BG_DIR:-$HOME/Pictures/CameraBackgrounds}"
 runtime_dir="${XDG_RUNTIME_DIR:?}/hypr-camera-bg"
 obs_pid_file="$runtime_dir/obs.pid"
@@ -18,16 +19,67 @@ scene_name="Camera"
 mkdir -p "$config_dir" "$runtime_dir"
 chmod 700 "$runtime_dir"
 
-current_mode() {
+default_settings_json() {
+  jq -nc '{
+    mode: "off",
+    image: "",
+    camera: "auto",
+    model: "models/rvm_mobilenetv3_fp32.with_runtime_opt.ort",
+    blur: 12,
+    threshold: 0.5,
+    smooth: 0.5,
+    feather: 0.2,
+    mirror: false
+  }'
+}
+
+read_settings_json() {
+  local defaults raw
+  defaults=$(default_settings_json)
+  if [[ -f $settings_file ]] && jq -e 'type == "object"' "$settings_file" >/dev/null 2>&1; then
+    jq -nc --argjson d "$defaults" --slurpfile s "$settings_file" '$d + ($s[0] // {})'
+    return
+  fi
+
+  # One-time migration from the plain-text state file.
   if [[ -f $state_file ]]; then
-    local val
-    val=$(<"$state_file")
-    if [[ -n $val ]]; then
-      printf '%s\n' "$val"
+    raw=$(<"$state_file")
+    if [[ $raw == blur ]]; then
+      jq -nc --argjson d "$defaults" '$d + {mode: "blur"}'
+      return
+    elif [[ -n $raw && $raw != off && -f $raw ]]; then
+      jq -nc --argjson d "$defaults" --arg img "$raw" '$d + {mode: "image", image: $img}'
       return
     fi
   fi
-  printf '%s\n' "off"
+  printf '%s\n' "$defaults"
+}
+
+write_settings_json() {
+  local json=$1 tmp mode image
+  tmp=$(mktemp)
+  printf '%s\n' "$json" | jq '.' >"$tmp"
+  mv "$tmp" "$settings_file"
+
+  mode=$(printf '%s' "$json" | jq -r '.mode // "off"')
+  image=$(printf '%s' "$json" | jq -r '.image // ""')
+  if [[ $mode == image && -n $image ]]; then
+    printf '%s\n' "$image" >"$state_file"
+  else
+    printf '%s\n' "$mode" >"$state_file"
+  fi
+}
+
+current_mode() {
+  local json mode image
+  json=$(read_settings_json)
+  mode=$(printf '%s' "$json" | jq -r '.mode // "off"')
+  image=$(printf '%s' "$json" | jq -r '.image // ""')
+  if [[ $mode == image ]]; then
+    printf '%s\n' "$image"
+  else
+    printf '%s\n' "$mode"
+  fi
 }
 
 is_loopback_device() {
@@ -79,6 +131,20 @@ active_virtual_device() {
 }
 
 physical_camera_device() {
+  local configured=${1:-}
+  if [[ -z $configured ]]; then
+    configured=$(read_settings_json | jq -r '.camera // "auto"')
+  fi
+
+  if [[ -n $configured && $configured != auto && -c $configured ]]; then
+    local resolved
+    resolved=$(readlink -f "$configured")
+    if ! is_loopback_device "$resolved" && device_has_capture "$resolved"; then
+      printf '%s\n' "$resolved"
+      return 0
+    fi
+  fi
+
   local preferred=/dev/v4l/by-id/usb-Razer_Inc_Razer_Kiyo_Pro_Ultra-video-index0
   if [[ -c $preferred ]]; then
     readlink -f "$preferred"
@@ -98,6 +164,73 @@ physical_camera_device() {
     fi
   done
   return 1
+}
+
+list_physical_cameras_json() {
+  local -a entries=()
+  local dev index name stable link target
+  entries+=("$(jq -nc '{value: "auto", label: "Auto (Razer Kiyo / built-in)"}')")
+
+  for dev in /dev/video*; do
+    [[ -c $dev ]] || continue
+    if is_loopback_device "$dev"; then
+      continue
+    fi
+    index=$(cat "/sys/class/video4linux/${dev##*/}/index" 2>/dev/null || echo 1)
+    if [[ $index != 0 ]] || ! device_has_capture "$dev"; then
+      continue
+    fi
+    name=$(cat "/sys/class/video4linux/${dev##*/}/name" 2>/dev/null || printf '%s' "$dev")
+    stable=$dev
+    if [[ -d /dev/v4l/by-id ]]; then
+      for link in /dev/v4l/by-id/*; do
+        [[ -L $link ]] || continue
+        target=$(readlink -f "$link" 2>/dev/null || true)
+        if [[ $target == "$dev" ]]; then
+          stable=$link
+          break
+        fi
+      done
+    fi
+    entries+=("$(jq -nc --arg v "$stable" --arg l "$name" '{value: $v, label: $l}')")
+  done
+
+  printf '%s\n' "${entries[@]}" | jq -sc '.'
+}
+
+list_images_json() {
+  mkdir -p "$backgrounds_dir"
+  local -a entries=()
+  local img base stem label
+  while IFS= read -r -d '' img; do
+    base=$(basename "$img")
+    stem=${base%.*}
+    label=${stem//-/ }
+    label=${label//_/ }
+    label="${label^}"
+    entries+=("$(jq -nc --arg p "$img" --arg n "$base" --arg l "$label" '{path: $p, name: $n, label: $l}')")
+  done < <(
+    find "$backgrounds_dir" -maxdepth 2 -type f \
+      \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+      -print0 | sort -z
+  )
+
+  if ((${#entries[@]} == 0)); then
+    printf '[]\n'
+  else
+    printf '%s\n' "${entries[@]}" | jq -sc '.'
+  fi
+}
+
+models_json() {
+  jq -nc '[
+    {value: "models/rvm_mobilenetv3_fp32.with_runtime_opt.ort", label: "RVM MobileNetV3 (balanced)"},
+    {value: "models/selfie_segmentation.with_runtime_opt.ort", label: "Selfie Segmentation (fast)"},
+    {value: "models/mediapipe.with_runtime_opt.ort", label: "MediaPipe (fast)"},
+    {value: "models/pphumanseg_fp32.with_runtime_opt.ort", label: "PPHumanSeg (medium)"},
+    {value: "models/selfie_multiclass_256x256.with_runtime_opt.ort", label: "Selfie Multiclass (detailed)"},
+    {value: "models/bria_rmbg_1_4_qint8.with_runtime_opt.ort", label: "BRIA RMBG 1.4 (highest quality)"}
+  ]'
 }
 
 set_ini_key() {
@@ -209,14 +342,19 @@ EOF
 }
 
 write_default_scene() {
-  local scene_file=$1 camera_dev=$2 bg_file=$3 bg_visible=$4 blur_val=$5
+  local scene_file=$1 camera_dev=$2 bg_file=$3 bg_visible=$4 blur_val=$5 model=$6 threshold=$7 smooth=$8 feather=$9 mirror=${10}
   jq -n \
     --arg name "$collection_name" \
     --arg scene "$scene_name" \
     --arg camera_dev "$camera_dev" \
     --arg bg_file "$bg_file" \
+    --arg model "$model" \
     --argjson bg_visible "$bg_visible" \
     --argjson blur_val "$blur_val" \
+    --argjson threshold "$threshold" \
+    --argjson smooth "$smooth" \
+    --argjson feather "$feather" \
+    --argjson mirror "$mirror" \
     '{
       current_scene: $scene,
       current_program_scene: $scene,
@@ -257,17 +395,17 @@ write_default_scene() {
                 visible: true,
                 locked: false,
                 rot: 0.0,
-                align: 5,
-                bounds_type: 3,
+                align: (if $mirror then 0 else 5 end),
+                bounds_type: (if $mirror then 0 else 3 end),
                 bounds_align: 0,
-                bounds_crop: true,
+                bounds_crop: (if $mirror then false else true end),
                 crop_left: 0,
                 crop_top: 0,
                 crop_right: 0,
                 crop_bottom: 0,
                 id: 2,
-                pos: { x: 0.0, y: 0.0 },
-                scale: { x: 1.0, y: 1.0 },
+                pos: (if $mirror then { x: 640.0, y: 360.0 } else { x: 0.0, y: 0.0 } end),
+                scale: { x: (if $mirror then -1.0 else 1.0 end), y: 1.0 },
                 bounds: { x: 1280.0, y: 720.0 }
               }
             ]
@@ -314,13 +452,14 @@ write_default_scene() {
               versioned_id: "background_removal",
               enabled: true,
               settings: {
-                model_select: "models/rvm_mobilenetv3_fp32.with_runtime_opt.ort",
+                model_select: $model,
                 useGPU: "cpu",
                 numThreads: 4,
                 blur_background: $blur_val,
                 enable_threshold: true,
-                smooth_contour: 0.5,
-                feather: 0.2,
+                threshold: $threshold,
+                smooth_contour: $smooth,
+                feather: $feather,
                 mask_every_x_frames: 1
               }
             }
@@ -332,13 +471,28 @@ write_default_scene() {
 }
 
 sync_obs_scene() {
-  local mode=$1 camera_dev bg_file="" bg_visible=false blur_val=12
-  camera_dev=$(physical_camera_device) || return 1
+  local json mode image camera_pref camera_dev bg_file="" bg_visible=false blur_val=12
+  local model threshold smooth feather mirror
+  json=$(read_settings_json)
+  mode=${1:-$(printf '%s' "$json" | jq -r '.mode // "off"')}
+  image=$(printf '%s' "$json" | jq -r '.image // ""')
+  camera_pref=$(printf '%s' "$json" | jq -r '.camera // "auto"')
+  model=$(printf '%s' "$json" | jq -r '.model // "models/rvm_mobilenetv3_fp32.with_runtime_opt.ort"')
+  blur_val=$(printf '%s' "$json" | jq -r '.blur // 12')
+  threshold=$(printf '%s' "$json" | jq -r '.threshold // 0.5')
+  smooth=$(printf '%s' "$json" | jq -r '.smooth // 0.5')
+  feather=$(printf '%s' "$json" | jq -r '.feather // 0.2')
+  mirror=$(printf '%s' "$json" | jq -r 'if .mirror then "true" else "false" end')
+
+  camera_dev=$(physical_camera_device "$camera_pref") || return 1
 
   if [[ $mode == blur ]]; then
     bg_file=""
     bg_visible=false
-    blur_val=12
+  elif [[ $mode == image && -f $image ]]; then
+    bg_file=$image
+    bg_visible=true
+    blur_val=0
   elif [[ -f $mode ]]; then
     bg_file=$mode
     bg_visible=true
@@ -360,13 +514,27 @@ sync_obs_scene() {
     jq \
       --arg camera_dev "$camera_dev" \
       --arg bg_file "$bg_file" \
+      --arg model "$model" \
       --argjson bg_visible "$bg_visible" \
       --argjson blur_val "$blur_val" \
+      --argjson threshold "$threshold" \
+      --argjson smooth "$smooth" \
+      --argjson feather "$feather" \
+      --argjson mirror "$mirror" \
       '
       .sources |= map(
         if .id == "scene" and (.settings.items | type == "array") then
           .settings.items |= map(
-            if .name == "Background" then .visible = $bg_visible else . end
+            if .name == "Background" then
+              .visible = $bg_visible
+            elif .name == "Webcam" then
+              .align = (if $mirror then 0 else 5 end)
+              | .bounds_type = (if $mirror then 0 else 3 end)
+              | .bounds_crop = (if $mirror then false else true end)
+              | .pos = (if $mirror then { x: 640.0, y: 360.0 } else { x: 0.0, y: 0.0 } end)
+              | .scale = { x: (if $mirror then -1.0 else 1.0 end), y: 1.0 }
+              | .bounds = { x: 1280.0, y: 720.0 }
+            else . end
           )
         elif .name == "Background" and .id == "image_source" then
           .settings.file = $bg_file
@@ -375,12 +543,12 @@ sync_obs_scene() {
           | .filters = ((.filters // []) | map(
               if .id == "background_removal" then
                 .enabled = true
-                | .settings.blur_background = (
-                    if $blur_val == 0 then 0
-                    elif ((.settings.blur_background // 0) > 0) then .settings.blur_background
-                    else $blur_val
-                    end
-                  )
+                | .settings.model_select = $model
+                | .settings.blur_background = $blur_val
+                | .settings.enable_threshold = true
+                | .settings.threshold = $threshold
+                | .settings.smooth_contour = $smooth
+                | .settings.feather = $feather
               else . end
             ))
         else . end
@@ -388,7 +556,7 @@ sync_obs_scene() {
       ' "$scene_file" >"$tmp"
     mv "$tmp" "$scene_file"
   else
-    write_default_scene "$scene_file" "$camera_dev" "$bg_file" "$bg_visible" "$blur_val"
+    write_default_scene "$scene_file" "$camera_dev" "$bg_file" "$bg_visible" "$blur_val" "$model" "$threshold" "$smooth" "$feather" "$mirror"
   fi
 }
 
@@ -512,25 +680,35 @@ cmd_release() {
 }
 
 cmd_set() {
-  local target=${1:-}
+  local target=${1:-} json updated
   if [[ -z $target ]]; then
     printf 'Usage: hypr-camera-bg set off|blur|<image-path>\n' >&2
     return 1
   fi
-  if [[ $target != off && $target != blur ]]; then
+  json=$(read_settings_json)
+  if [[ $target == off ]]; then
+    updated=$(printf '%s' "$json" | jq -c '.mode = "off"')
+  elif [[ $target == blur ]]; then
+    updated=$(printf '%s' "$json" | jq -c '.mode = "blur"')
+  else
     if [[ ! -f $target ]]; then
       printf 'Image not found: %s\n' "$target" >&2
       return 1
     fi
     target=$(readlink -f "$target")
+    updated=$(printf '%s' "$json" | jq -c --arg img "$target" '.mode = "image" | .image = $img')
   fi
-  printf '%s\n' "$target" >"$state_file"
+  write_settings_json "$updated"
 
   if [[ $target == off ]]; then
     stop_managed_obs
     notify-send -t 2500 "Camera background" "Off (raw camera)."
     return 0
   fi
+
+  ensure_obs_base_config
+  sync_obs_profile
+  sync_obs_scene || true
 
   local label=$target
   if [[ $target == blur ]]; then
@@ -541,7 +719,7 @@ cmd_set() {
 
   if managed_obs_running; then
     stop_managed_obs
-    if start_virtual_camera "$target" >/dev/null; then
+    if start_virtual_camera >/dev/null; then
       notify-send -t 2500 "Camera background" "Updated virtual camera: $label"
     else
       notify-send -u critical -t 5000 "Camera background" "Saved ($label), but virtual camera did not restart."
@@ -568,6 +746,107 @@ loopback_unavailable_reason() {
     return
   fi
   printf '%s\n' "v4l2loopback is not enabled (run 'nh os switch .')."
+}
+
+cmd_state_json() {
+  local settings active=false dev="" loopback="missing" reason="" resolved_cam=""
+  local cameras images models
+  settings=$(read_settings_json)
+  if dev=$(active_virtual_device); then
+    active=true
+    loopback="ready"
+  elif dev=$(loopback_device); then
+    active=false
+    loopback="ready"
+  else
+    active=false
+    loopback="missing"
+    reason=$(loopback_unavailable_reason)
+  fi
+  resolved_cam=$(physical_camera_device || true)
+  cameras=$(list_physical_cameras_json)
+  images=$(list_images_json)
+  models=$(models_json)
+
+  jq -nc \
+    --argjson settings "$settings" \
+    --argjson active "$active" \
+    --arg device "$dev" \
+    --arg loopback "$loopback" \
+    --arg reason "$reason" \
+    --arg resolvedCamera "$resolved_cam" \
+    --arg backgroundsDir "$backgrounds_dir" \
+    --argjson cameras "$cameras" \
+    --argjson images "$images" \
+    --argjson models "$models" \
+    '{
+      settings: $settings,
+      active: $active,
+      device: $device,
+      loopback: $loopback,
+      reason: $reason,
+      resolvedCamera: $resolvedCamera,
+      backgroundsDir: $backgroundsDir,
+      cameras: $cameras,
+      images: $images,
+      models: $models
+    }'
+}
+
+cmd_apply_json() {
+  local patch=${1:-} current merged mode image first_img
+  if [[ -z $patch ]] || ! printf '%s' "$patch" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    printf 'Expected a JSON object\n' >&2
+    return 1
+  fi
+  current=$(read_settings_json)
+  merged=$(jq -nc --argjson cur "$current" --argjson p "$patch" '
+    ($cur + $p)
+    | .mode = (if (.mode == "off" or .mode == "blur" or .mode == "image") then .mode else "off" end)
+    | .blur = (((.blur // 12) | tonumber | round) | if . < 1 then 1 elif . > 25 then 25 else . end)
+    | .threshold = (((.threshold // 0.5) | tonumber * 100 | round) / 100 | if . < 0.05 then 0.05 elif . > 0.95 then 0.95 else . end)
+    | .smooth = (((.smooth // 0.5) | tonumber * 100 | round) / 100 | if . < 0 then 0 elif . > 1 then 1 else . end)
+    | .feather = (((.feather // 0.2) | tonumber * 100 | round) / 100 | if . < 0 then 0 elif . > 1 then 1 else . end)
+    | .mirror = (.mirror == true)
+  ')
+
+  mode=$(printf '%s' "$merged" | jq -r '.mode')
+  image=$(printf '%s' "$merged" | jq -r '.image // ""')
+  if [[ $mode == image && (-z $image || ! -f $image) ]]; then
+    first_img=$(list_images_json | jq -r '.[0].path // ""')
+    if [[ -n $first_img ]]; then
+      merged=$(printf '%s' "$merged" | jq -c --arg img "$first_img" '.image = $img')
+    fi
+  fi
+
+  write_settings_json "$merged"
+
+  if [[ $mode == off ]]; then
+    stop_managed_obs
+  else
+    ensure_obs_base_config
+    sync_obs_profile
+    sync_obs_scene || true
+    if managed_obs_running; then
+      stop_managed_obs
+      start_virtual_camera >/dev/null || true
+    fi
+  fi
+
+  cmd_state_json
+}
+
+cmd_reset() {
+  local current defaults merged
+  current=$(read_settings_json)
+  defaults=$(default_settings_json)
+  merged=$(jq -nc --argjson d "$defaults" --argjson c "$current" '$d + {mode: $c.mode, image: $c.image}')
+  cmd_apply_json "$merged"
+}
+
+cmd_open_folder() {
+  mkdir -p "$backgrounds_dir"
+  nohup nautilus "$backgrounds_dir" </dev/null >/dev/null 2>&1 &
 }
 
 cmd_status() {
@@ -686,6 +965,19 @@ status)
 reason)
   loopback_unavailable_reason
   ;;
+state-json)
+  cmd_state_json
+  ;;
+apply-json)
+  shift
+  cmd_apply_json "${1:-}"
+  ;;
+reset)
+  cmd_reset
+  ;;
+open-folder)
+  cmd_open_folder
+  ;;
 device)
   active_virtual_device
   ;;
@@ -705,8 +997,8 @@ set)
 start)
   mode=$(current_mode)
   if [[ $mode == off ]]; then
+    cmd_apply_json '{"mode":"blur"}' >/dev/null
     mode=blur
-    printf '%s\n' "$mode" >"$state_file"
   fi
   start_virtual_camera "$mode"
   ;;
@@ -720,7 +1012,7 @@ menu)
   cmd_menu
   ;;
 *)
-  printf 'Usage: hypr-camera-bg status|set|start|stop|open|menu|device|ensure|release\n' >&2
+  printf 'Usage: hypr-camera-bg status|reason|state-json|apply-json|reset|open-folder|set|start|stop|open|menu|device|ensure|release\n' >&2
   exit 1
   ;;
 esac

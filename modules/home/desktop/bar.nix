@@ -256,7 +256,7 @@ in
           format = "󰄀";
           tooltip-format = "Webcam controls · right-click Camera background";
           on-click = settings.bar.commands.webcam;
-          on-click-right = "hypr-camera-bg menu";
+          on-click-right = "hypr-controls camera-bg";
         };
         "custom/github" = {
           format = "󰊤";

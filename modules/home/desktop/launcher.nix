@@ -421,7 +421,7 @@ in
             "obs"
             "teams"
             "virtual"
-          ] "${profileBin}/hypr-camera-bg menu")
+          ] "${profileBin}/hypr-controls camera-bg")
           (action "󰂚" "Notification center" [
             "notifications"
             "history"

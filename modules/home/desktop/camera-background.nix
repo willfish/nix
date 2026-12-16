@@ -17,6 +17,7 @@ let
       pkgs.gnugrep
       pkgs.jq
       pkgs.libnotify
+      pkgs.nautilus
       pkgs.procps
       pkgs.v4l-utils
       config.programs.obs-studio.finalPackage
