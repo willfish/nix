@@ -145,7 +145,9 @@ resolve_camera() {
       printf 'virtual %s\n' "$dev"
       return 0
     elif ((rc == 2)); then
-      notify-send -t 5000 "Camera background" "Virtual camera unavailable (run 'nh os switch .' to enable v4l2loopback). Using raw camera."
+      local reason
+      reason=$(hypr-camera-bg reason 2>/dev/null || printf '%s' "Virtual camera unavailable.")
+      notify-send -t 5000 "Camera background" "${reason} Using raw camera."
     fi
   fi
   dev=$(camera_device) || return 1

@@ -552,6 +552,24 @@ cmd_set() {
   fi
 }
 
+loopback_unavailable_reason() {
+  if loopback_device >/dev/null; then
+    printf '%s\n' "OBS virtual camera did not start."
+    return
+  fi
+  local running mod_root=/run/current-system/kernel-modules/lib/modules
+  running=$(uname -r)
+  if [[ -d $mod_root ]] && find -L "$mod_root" -name 'v4l2loopback.ko*' -print -quit 2>/dev/null | grep -q .; then
+    if [[ ! -d "$mod_root/$running" ]]; then
+      printf '%s\n' "Reboot to load v4l2loopback on the new kernel."
+    else
+      printf '%s\n' "v4l2loopback is installed but not loaded (try 'sudo modprobe v4l2loopback')."
+    fi
+    return
+  fi
+  printf '%s\n' "v4l2loopback is not enabled (run 'nh os switch .')."
+}
+
 cmd_status() {
   local mode dev
   mode=$(current_mode)
@@ -648,7 +666,7 @@ cmd_menu() {
     if start_virtual_camera >/dev/null; then
       notify-send -t 2500 "Camera background" "Virtual camera started."
     else
-      notify-send -u critical -t 6000 "Camera background" "Could not start virtual camera. Run 'nh os switch .' if v4l2loopback is not loaded yet."
+      notify-send -u critical -t 6000 "Camera background" "$(loopback_unavailable_reason)"
     fi
     ;;
   stop)
@@ -664,6 +682,9 @@ cmd_menu() {
 case ${1:-status} in
 status)
   cmd_status
+  ;;
+reason)
+  loopback_unavailable_reason
   ;;
 device)
   active_virtual_device
