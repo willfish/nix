@@ -254,7 +254,7 @@ in
         };
         "custom/webcam" = {
           format = "󰄀";
-          tooltip-format = "Webcam controls · right-click Camera background";
+          tooltip-format = "Camera background (right-click) · Webcam controls (left-click)";
           on-click = settings.bar.commands.webcam;
           on-click-right = "hypr-controls camera-bg";
         };

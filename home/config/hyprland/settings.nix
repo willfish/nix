@@ -130,6 +130,7 @@ rec {
     modulesCenter = [ "clock" ];
     modulesRight = [
       "group/controls"
+      "custom/webcam"
       "tray"
       "pulseaudio#microphone"
       "network"
@@ -155,7 +156,6 @@ rec {
           "custom/monitor"
           "custom/nightlight"
           "custom/stats"
-          "custom/webcam"
           "custom/github"
           "custom/media"
           "idle_inhibitor"
