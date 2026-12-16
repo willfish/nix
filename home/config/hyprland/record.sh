@@ -155,15 +155,29 @@ resolve_camera() {
 }
 
 stop_webcam() {
-  local pid
+  local pid i=0
   if [[ -f $webcam_pid_file ]]; then
     pid=$(<"$webcam_pid_file")
-    if [[ $pid =~ ^[0-9]+$ ]]; then
-      kill "$pid" 2>/dev/null || true
-      wait "$pid" 2>/dev/null || true
+    if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+      kill -TERM "$pid" 2>/dev/null || true
+      while kill -0 "$pid" 2>/dev/null && ((i < 15)); do
+        sleep 0.1
+        i=$((i + 1))
+      done
+      if kill -0 "$pid" 2>/dev/null; then
+        kill -KILL "$pid" 2>/dev/null || true
+        i=0
+        while kill -0 "$pid" 2>/dev/null && ((i < 10)); do
+          sleep 0.05
+          i=$((i + 1))
+        done
+      fi
     fi
     rm -f "$webcam_pid_file"
   fi
+  # Clean up any stray WebcamOverlay before stopping OBS so mpv never hangs
+  # waiting on a closed v4l2loopback stream or blocks the next recording.
+  pkill -KILL -f -- '--wayland-app-id=WebcamOverlay' 2>/dev/null || true
   if command -v hypr-camera-bg >/dev/null 2>&1; then
     hypr-camera-bg release >/dev/null 2>&1 || true
   fi
@@ -192,7 +206,7 @@ open_webcam() {
 
 place_overlay() {
   local x=$1 y=$2 w=$3 h=${4:-$3} i=0 address
-  while ((i < 40)); do
+  while ((i < 100)); do
     address=$(hyprctl clients -j | jq -r 'first(.[] | select(.title == "WebcamOverlay" or .class == "WebcamOverlay") | .address) // empty')
     if [[ -n $address ]]; then
       hyprctl dispatch setfloating "address:${address}" >/dev/null || true
@@ -320,8 +334,8 @@ stop_recording() {
       "$title saved" "Path copied to clipboard."
   else
     notify-send -t 8000 "$title saved" "Path copied. Opening the file."
-    nohup nautilus --select "$path" >/dev/null 2>&1 &
   fi
+  nohup nautilus --select "$path" </dev/null >/dev/null 2>&1 &
 }
 
 start_capture() {
