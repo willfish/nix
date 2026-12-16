@@ -121,9 +121,13 @@ camera_device() {
     return 0
   fi
 
-  local dev index
+  local dev index name
   for dev in /dev/video*; do
     [[ -e $dev ]] || return 1
+    name=$(cat "/sys/class/video4linux/${dev##*/}/name" 2>/dev/null || true)
+    if [[ $name == "OBS Virtual Camera" || $name == "OBS Cam" ]]; then
+      continue
+    fi
     index=$(cat "/sys/class/video4linux/${dev##*/}/index" 2>/dev/null || echo 1)
     if [[ $index == 0 ]]; then
       printf '%s\n' "$dev"
@@ -131,6 +135,21 @@ camera_device() {
     fi
   done
   return 1
+}
+
+resolve_camera() {
+  local dev rc=0
+  if command -v hypr-camera-bg >/dev/null 2>&1; then
+    dev=$(hypr-camera-bg ensure) || rc=$?
+    if ((rc == 0)) && [[ -c $dev ]]; then
+      printf 'virtual %s\n' "$dev"
+      return 0
+    elif ((rc == 2)); then
+      notify-send -t 5000 "Camera background" "Virtual camera unavailable (run 'nh os switch .' to enable v4l2loopback). Using raw camera."
+    fi
+  fi
+  dev=$(camera_device) || return 1
+  printf 'physical %s\n' "$dev"
 }
 
 stop_webcam() {
@@ -142,6 +161,9 @@ stop_webcam() {
       wait "$pid" 2>/dev/null || true
     fi
     rm -f "$webcam_pid_file"
+  fi
+  if command -v hypr-camera-bg >/dev/null 2>&1; then
+    hypr-camera-bg release >/dev/null 2>&1 || true
   fi
 }
 
@@ -184,19 +206,28 @@ place_overlay() {
 }
 
 start_webcam() {
-  local x=$1 y=$2 size=$3 device
-  device=$(camera_device) || {
+  local x=$1 y=$2 size=$3 kind device format=""
+  stop_webcam
+  read -r kind device < <(resolve_camera) || {
     fail "No camera was found."
     return
   }
-  stop_webcam
-  open_webcam "$device" "video_size=1280x720,input_format=mjpeg,framerate=30"
+  if [[ $kind == physical ]]; then
+    format="video_size=1280x720,input_format=mjpeg,framerate=30"
+  fi
+  open_webcam "$device" "$format"
   if ! place_overlay "$x" "$y" "$size"; then
-    stop_webcam
-    open_webcam "$device"
-    if ! place_overlay "$x" "$y" "$size"; then
+    if [[ $kind == physical ]]; then
       stop_webcam
-      fail "The camera did not open."
+      open_webcam "$device"
+      if ! place_overlay "$x" "$y" "$size"; then
+        stop_webcam
+        fail "The camera did not open."
+        return
+      fi
+    else
+      stop_webcam
+      fail "The virtual camera did not open."
       return
     fi
   fi
@@ -308,16 +339,12 @@ mic_muted() {
 # Camera and microphone only. The preview window is the whole frame, so the
 # saved file does not include the desktop around it.
 start_message() {
-  local device mx my mw mh x y w h region dir path pid
+  local kind device format="" mx my mw mh x y w h region dir path pid
   printf '%s\n' message >"$mode_file"
   if [[ ! -x $kms_server ]]; then
     fail "GPU capture is not enabled yet. Switch the NixOS system so gsr-kms-server is available."
     return
   fi
-  device=$(camera_device) || {
-    fail "No camera was found."
-    return
-  }
   read -r mx my mw mh < <(focused_monitor) || {
     fail "No monitor was found."
     return
@@ -329,7 +356,14 @@ start_message() {
   x=$((x + mx))
   y=$((y + my))
   stop_webcam
-  open_webcam "$device" "video_size=1280x720,input_format=mjpeg,framerate=30" frame
+  read -r kind device < <(resolve_camera) || {
+    fail "No camera was found."
+    return
+  }
+  if [[ $kind == physical ]]; then
+    format="video_size=1280x720,input_format=mjpeg,framerate=30"
+  fi
+  open_webcam "$device" "$format" frame
   if ! place_overlay "$x" "$y" "$w" "$h"; then
     stop_webcam
     fail "The camera did not open."

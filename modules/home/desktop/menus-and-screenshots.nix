@@ -5,6 +5,7 @@
   hyprTheme,
   hyprLockScreen,
   hyprNotifications,
+  hyprCameraBg,
   ...
 }:
 let
@@ -117,6 +118,7 @@ let
       pkgs.slurp
       pkgs.wireplumber
       pkgs.wl-clipboard
+      hyprCameraBg
       hyprNotifications.notificationSend
     ];
     text = builtins.readFile ../../../home/config/hyprland/record.sh;

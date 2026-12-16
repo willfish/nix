@@ -7,6 +7,7 @@
     ./lock-and-idle.nix
     ./wallpaper.nix
     ./menus-and-screenshots.nix
+    ./camera-background.nix
     ./browser.nix
     ./packages.nix
     ./panels

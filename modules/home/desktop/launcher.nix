@@ -413,6 +413,15 @@ in
             "video"
             "exposure"
           ] "${profileBin}/hypr-controls webcam")
+          (action "󰋩" "Camera background" [
+            "camera"
+            "webcam"
+            "background"
+            "blur"
+            "obs"
+            "teams"
+            "virtual"
+          ] "${profileBin}/hypr-camera-bg menu")
           (action "󰂚" "Notification center" [
             "notifications"
             "history"
