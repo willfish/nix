@@ -199,7 +199,10 @@ in
     withNodeJs = false;
     withPython3 = false;
     withRuby = false;
-    initLua = builtins.readFile config.dotfiles.neovimInitFile;
+    initLua = ''
+      require("dotfiles-clipboard").setup()
+    ''
+    + builtins.readFile config.dotfiles.neovimInitFile;
 
     plugins = startPlugins ++ optionalPlugins;
 
@@ -231,6 +234,9 @@ in
         xclip
       ];
   };
+
+  home.file.".config/nvim/lua/dotfiles-clipboard.lua".source =
+    ../../../home/config/nvim/dotfiles-clipboard.lua;
 
   home.sessionVariables = {
     NIX_NEOVIM = "1";
