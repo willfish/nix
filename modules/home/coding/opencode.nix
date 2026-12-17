@@ -52,7 +52,17 @@ let
   agentModel =
     name:
     let
-      model = lib.replaceStrings [ "openai-codex/" ] [ "openai/" ] (agentField name "model");
+      model =
+        lib.replaceStrings
+          [
+            "openai-codex/"
+            "google-ai-ultra/"
+          ]
+          [
+            "openai/"
+            "google-ai-plan/"
+          ]
+          (agentField name "model");
       thinking = agentField name "thinking";
     in
     model + lib.optionalString (thinking != "" && thinking != "off") "#${thinking}";

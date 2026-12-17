@@ -236,6 +236,11 @@ try {
     assert.equal(architect.model.providerID, 'openai');
     assert.equal(architect.model.variant, 'high');
     assert(architect.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
+    const scout = agents.find(agent => agent.id === 'scout');
+    assert.equal(scout.model.providerID, 'google-ai-plan');
+    assert.equal(scout.model.id, 'gemini-4-neon');
+    assert.equal(scout.model.variant, 'low');
+    assert(scout.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
     const worker = agents.find(agent => agent.id === 'worker');
     assert(!worker.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
     console.log('PASS: deployed role model/effort mapping and read-only permissions');
