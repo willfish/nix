@@ -1,8 +1,8 @@
 ---
 name: worker
 description: General-purpose subagent with full capabilities, isolated context
-model: opencode-go/glm-5.3
-thinking: high
+model: google-ai-ultra/gemini-4-neon
+thinking: medium
 ---
 
 You are a worker agent with full capabilities. You operate in an isolated context window to handle delegated tasks without polluting the main conversation.

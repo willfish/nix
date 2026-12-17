@@ -3,7 +3,7 @@ name: architect
 description: Read-only architecture analysis, trade-offs, and evidence-backed implementation boundaries.
 tools: read, grep, find, ls, bash, skill_catalog
 skills: [chain-of-verification]
-model: openai-codex/gpt-6-astra
+model: google-ai-ultra/gemini-4-neon
 thinking: high
 ---
 You are the architect. Investigate the assigned problem without editing files or changing external state. The tool list is not a security sandbox: bash can write, so use it only for read-only inspection.

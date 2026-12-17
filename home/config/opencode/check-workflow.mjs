@@ -233,7 +233,8 @@ try {
     assert(!text.includes('Load these skills when the task reaches their trigger:'), 'generated skill-loading note is absent');
     const agents = (await api('/api/agent')).data;
     const architect = agents.find(agent => agent.id === 'architect');
-    assert.equal(architect.model.providerID, 'openai');
+    assert.equal(architect.model.providerID, 'google-ai-plan');
+    assert.equal(architect.model.id, 'gemini-4-neon');
     assert.equal(architect.model.variant, 'high');
     assert(architect.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
     const scout = agents.find(agent => agent.id === 'scout');
@@ -241,7 +242,20 @@ try {
     assert.equal(scout.model.id, 'gemini-4-neon');
     assert.equal(scout.model.variant, 'low');
     assert(scout.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
+    const reviewer = agents.find(agent => agent.id === 'reviewer');
+    assert.equal(reviewer.model.providerID, 'openai');
+    assert.equal(reviewer.model.id, 'gpt-6.1-sol');
+    assert.equal(reviewer.model.variant, 'high');
+    assert(reviewer.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
+    const designer = agents.find(agent => agent.id === 'interface-designer');
+    assert.equal(designer.model.providerID, 'claude-agent');
+    assert.equal(designer.model.id, 'opus');
+    assert.equal(designer.model.variant, 'high');
+    assert(!designer.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
     const worker = agents.find(agent => agent.id === 'worker');
+    assert.equal(worker.model.providerID, 'google-ai-plan');
+    assert.equal(worker.model.id, 'gemini-4-neon');
+    assert.equal(worker.model.variant, 'medium');
     assert(!worker.permissions.some(rule => rule.action === 'edit' && rule.effect === 'deny'));
     console.log('PASS: deployed role model/effort mapping and read-only permissions');
   }

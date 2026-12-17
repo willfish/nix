@@ -57,10 +57,12 @@ let
           [
             "openai-codex/"
             "google-ai-ultra/"
+            "github-copilot/claude-opus-5.5"
           ]
           [
             "openai/"
             "google-ai-plan/"
+            "claude-agent/opus"
           ]
           (agentField name "model");
       thinking = agentField name "thinking";
